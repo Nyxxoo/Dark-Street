@@ -37,6 +37,14 @@ extends Resource
 ## the player drives, because the whole suspension is fitted to the model size.
 @export var model_ready: bool = true
 @export var paint_color: Color = Color(0.78, 0.75, 0.68, 1.0)
+## True for the low-poly CC0 bodies, which have a single texture and no separate
+## paint slot: the paint colour is multiplied over the body so the cars in the
+## garage read as different vehicles.
+@export var tint_model: bool = false
+## Some CC0 bodies are exported at a different unit and axis; these put the model
+## into metres with its nose toward -Z before the rig measures it.
+@export var model_scale: float = 1.0
+@export var model_rotation_degrees: Vector3 = Vector3.ZERO
 
 func sample_torque(rpm_value: float) -> float:
 	var norm = clamp((rpm_value - idle_rpm) / max(1.0, redline_rpm - idle_rpm), 0.0, 1.0)

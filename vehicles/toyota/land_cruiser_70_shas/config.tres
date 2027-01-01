@@ -18,4 +18,7 @@ spring_stiffness = 39000.0
 audio_profile_id = "toyota_shas"
 model_path = "res://vehicles/toyota/land_cruiser_70_shas/model.glb"
 paint_color = Color(0.78, 0.75, 0.68, 1)
+tint_model = true
 model_ready = false
+model_scale = 100.0
+model_rotation_degrees = Vector3(-90, 0, 0)
