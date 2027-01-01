@@ -485,9 +485,11 @@ func _build_buildings(mesh: ArrayMesh) -> void:
 		var z2: float = hl
 		while z2 > -hl:
 			var w: float = _rng.randf_range(14.0, 26.0)
-			var h: float = _rng.randf_range(30.0, 78.0)
+			# Low enough to stay behind the near rooflines, far enough out that no block
+			# looms over the street as a dark mass with sky underneath it.
+			var h: float = _rng.randf_range(16.0, 34.0)
 			var d: float = _rng.randf_range(14.0, 30.0)
-			var x: float = side * _rng.randf_range(46.0, 78.0)
+			var x: float = side * _rng.randf_range(58.0, 92.0)
 			_box(st, Vector3(x, h * 0.5, z2 - w * 0.5), Vector3(d, h, w))
 			z2 -= w + _rng.randf_range(4.0, 14.0)
 	st.set_material(_building)
@@ -570,13 +572,15 @@ func _build_furniture(mesh: ArrayMesh) -> void:
 			sframes.begin(Mesh.PRIMITIVE_TRIANGLES)
 			var sz: float = hl - 7.0 - float(i) * 12.0
 			var sx: float = side * (_half_road + sidewalk_width + 0.15)
-			var h0: float = _rng.randf_range(5.5, 11.0)
+			# Signs stay on the shop band. Mounted higher they hung past the roofline of
+			# the shorter buildings and read as a slab floating in the sky.
+			var h0: float = _rng.randf_range(3.3, 3.8)
 			var w: float = _rng.randf_range(2.2, 3.6)
-			var hh: float = _rng.randf_range(1.2, 2.0)
+			var hh: float = _rng.randf_range(1.0, 1.4)
 			var n: Vector3 = Vector3(-side, 0.0, 0.0)
 			# A dark backing box with real depth, standing proud of the facade so the
 			# sign has a silhouette against the wall instead of sitting in its plane.
-			_box(sframes, Vector3(sx + side * 0.22, h0 + hh * 0.5, sz), Vector3(0.44, hh + 0.7, w + 0.7))
+			_box(sframes, Vector3(sx + side * 0.15, h0 + hh * 0.5, sz), Vector3(0.3, hh + 0.6, w + 0.6))
 			# Three neon bars with gaps between them, not one flat rectangle.
 			var bars: int = 3
 			var gap: float = hh * 0.18
@@ -664,9 +668,11 @@ func _build_props(mesh: ArrayMesh) -> void:
 		for side in [-1.0, 1.0]:
 			var lx: float = side * kerb_x
 			# Pole, arm over the road, lamp head.
-			_cylinder(st, Vector3(lx, kerb_height, lamp_z), 0.09, 6.4, 6)
-			_box(st, Vector3(lx - side * 1.1, kerb_height + 6.3, lamp_z), Vector3(2.2, 0.14, 0.14))
-			_box(st, Vector3(lx - side * 2.1, kerb_height + 6.1, lamp_z), Vector3(0.5, 0.18, 0.3))
+			# Kerbside lamps, raised and shortened to match the median ones: at 6.4 m
+			# their arms crossed the top of the chase frame as a dark slab.
+			_cylinder(st, Vector3(lx, kerb_height, lamp_z), 0.09, 9.3, 6)
+			_box(st, Vector3(lx - side * 0.85, kerb_height + 9.4, lamp_z), Vector3(1.7, 0.14, 0.14))
+			_box(st, Vector3(lx - side * 1.6, kerb_height + 9.22, lamp_z), Vector3(0.5, 0.18, 0.3))
 			# Pool of light under the head.
 			var px: float = lx - side * 2.1
 			var r: float = 3.4
