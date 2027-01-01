@@ -29,13 +29,18 @@ func _ready() -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "RoadMesh"
 	mi.mesh = mesh
+	# The road never needs to cast shadows; doing so makes the huge ground tiles
+	# throw shadow acne across the asphalt at this low sun angle.
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 
 func _make_materials() -> void:
 	_asphalt = StandardMaterial3D.new()
 	_asphalt.albedo_texture = load("res://assets/textures/asphalt_dry.png")
 	_asphalt.albedo_color = Color(0.98, 0.98, 1.0)
-	_asphalt.roughness = 0.88
+	_asphalt.roughness = 1.0
+	_asphalt.metallic_specular = 0.05
+	_asphalt.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 
 	_sand = StandardMaterial3D.new()
 	_sand.albedo_texture = load("res://assets/textures/desert_sand.png")
@@ -116,8 +121,14 @@ func _build_ground(mesh: ArrayMesh) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var hl: float = chunk_length * 0.5
-	# Gravel shoulder strip between the sand and the asphalt. The wide desert
-	# floor is one static plane in the main scene, so the chunks never overlap it.
+	# Desert floor for this section, then the gravel shoulder up to the asphalt.
+	# Emitted as a grid of 20 m tiles: one giant quad loses the depth test against
+	# the road in the compatibility renderer and the sand bleeds over the asphalt.
+	var y: float = road_height - 0.14
+	var x: float = -200.0
+	while x < 200.0:
+		_quad(st, Vector3(x, y, hl), Vector3(x + 20.0, y, hl), Vector3(x + 20.0, y, -hl), Vector3(x, y, -hl), 0.05)
+		x += 20.0
 	_quad(st, Vector3(-road_width * 0.5 - 4.0, road_height - 0.04, hl), Vector3(-road_width * 0.5, road_height - 0.04, hl), Vector3(-road_width * 0.5, road_height - 0.02, -hl), Vector3(-road_width * 0.5 - 4.0, road_height - 0.02, -hl), 0.3)
 	_quad(st, Vector3(road_width * 0.5, road_height - 0.04, hl), Vector3(road_width * 0.5 + 4.0, road_height - 0.04, hl), Vector3(road_width * 0.5 + 4.0, road_height - 0.02, -hl), Vector3(road_width * 0.5, road_height - 0.02, -hl), 0.3)
 	st.set_material(_sand)

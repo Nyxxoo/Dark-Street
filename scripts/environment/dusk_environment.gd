@@ -35,16 +35,16 @@ func apply_environment() -> void:
 		sky_mat.sky_top_color = Color(0.02, 0.03, 0.09)
 		sky_mat.sky_horizon_color = Color(0.10, 0.14, 0.28)
 		sky_mat.sky_curve = 0.20
-		sky_mat.ground_bottom_color = Color(0.02, 0.02, 0.04)
-		sky_mat.ground_horizon_color = Color(0.06, 0.08, 0.14)
+		sky_mat.ground_bottom_color = Color(0.08, 0.10, 0.16)
+		sky_mat.ground_horizon_color = Color(0.10, 0.13, 0.20)
 		sky_mat.sun_angle_max = 12.0
 		sky_mat.sun_curve = 0.08
 	else:
 		sky_mat.sky_top_color = Color(0.10, 0.14, 0.32)
 		sky_mat.sky_horizon_color = Color(0.96, 0.52, 0.28)
 		sky_mat.sky_curve = 0.12
-		sky_mat.ground_bottom_color = Color(0.10, 0.08, 0.10)
-		sky_mat.ground_horizon_color = Color(0.42, 0.28, 0.24)
+		sky_mat.ground_bottom_color = Color(0.30, 0.22, 0.18)
+		sky_mat.ground_horizon_color = Color(0.58, 0.42, 0.34)
 		sky_mat.sun_angle_max = 22.0
 		sky_mat.sun_curve = 0.10
 	sky_mat.energy_multiplier = 1.0
@@ -57,7 +57,7 @@ func apply_environment() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_sky_contribution = 1.0
-	env.ambient_light_energy = 1.6 if not night_mode else 0.7
+	env.ambient_light_energy = 1.15 if not night_mode else 0.7
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 1.05
@@ -83,9 +83,9 @@ func apply_environment() -> void:
 	env_node.environment = env
 
 	if sun != null:
-		sun.rotation_degrees = Vector3(-15.0 if not night_mode else -20.0, -42.0, 0.0)
-		sun.light_color = Color(1.0, 0.74, 0.50) if not night_mode else Color(0.42, 0.58, 0.95)
-		sun.light_energy = 2.4 if not night_mode else 0.6
+		sun.rotation_degrees = Vector3(-30.0 if not night_mode else -24.0, -38.0, 0.0)
+		sun.light_color = Color(1.0, 0.89, 0.76) if not night_mode else Color(0.42, 0.58, 0.95)
+		sun.light_energy = 1.9 if not night_mode else 0.6
 		sun.shadow_enabled = false
 		sun.directional_shadow_max_distance = 120.0
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS

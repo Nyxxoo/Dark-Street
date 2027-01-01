@@ -9,16 +9,12 @@
 [ext_resource type="Script" path="res://scripts/audio/audio_engine.gd" id="7_aud"]
 [ext_resource type="PackedScene" path="res://scenes/environment/road_chunk.tscn" id="8_chunk"]
 [ext_resource type="Material" path="res://materials/car_paint.tres" id="9_paint"]
-[ext_resource type="Material" path="res://materials/desert_floor.tres" id="16_floor"]
 [ext_resource type="AudioStream" path="res://assets/audio/profiles/toyota_shas_idle.wav" id="10_idle"]
 [ext_resource type="AudioStream" path="res://assets/audio/profiles/toyota_shas_loop.wav" id="11_loop"]
 [ext_resource type="AudioStream" path="res://assets/audio/tire_screech.wav" id="12_tire"]
 [ext_resource type="AudioStream" path="res://assets/audio/road_noise.wav" id="13_road"]
 [ext_resource type="AudioStream" path="res://assets/audio/wind_noise.wav" id="14_wind"]
 [ext_resource type="AudioStream" path="res://assets/audio/impact.wav" id="15_imp"]
-
-[sub_resource type="PlaneMesh" id="PlaneMesh_floor"]
-size = Vector2(4000, 4000)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_car"]
 size = Vector3(1.95, 1.45, 4.9)
@@ -42,11 +38,6 @@ sun_light_path = NodePath("../DirectionalLight3D")
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.819152, -0.074848, 0.568627, 0, 0.991445, 0.130526, -0.573576, -0.106914, 0.812145, 0, 24, 0)
 shadow_enabled = true
-
-[node name="DesertFloor" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.16, 0)
-mesh = SubResource("PlaneMesh_floor")
-material_override = ExtResource("16_floor")
 
 [node name="RoadChunkManager" type="Node3D" parent="."]
 script = ExtResource("2_road")
