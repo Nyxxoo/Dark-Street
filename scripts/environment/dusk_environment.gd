@@ -129,6 +129,10 @@ func apply_quality(shadows: bool) -> void:
 		if typeof(GameState) != TYPE_NIL:
 			level = GameState.quality_level
 		env_node.environment.glow_enabled = level > 0
+		env_node.environment.ssao_enabled = level > 0
+		if level > 0:
+			env_node.environment.ssao_radius = 1.2
+			env_node.environment.ssao_intensity = 1.4
 		if level == 0:
 			env_node.environment.fog_density = minf(env_node.environment.fog_density, 0.005)
 

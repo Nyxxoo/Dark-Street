@@ -154,29 +154,53 @@ func _sign_material(color: Color) -> StandardMaterial3D:
 
 	return m
 
-## A block of lit and unlit windows. One window is 8x8 pixels, 8 windows per side.
+## A facade block: 8 x 8 windows with a mix of lit, dim and dark cells, so the
+## buildings read as buildings at night instead of a flat grid of identical squares.
 func _window_texture() -> ImageTexture:
-	var size := 256
-	var cell := 32
+	var size := 512
+	var cell := 64
 	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	var concrete := Color(0.115, 0.122, 0.148)
 	for y in range(size):
 		for x in range(size):
-			var cell_x: int = x / cell
-			var cell_y: int = y / cell
-			var local_x: int = x % cell
-			var local_y: int = y % cell
-			# Unlit cells are dark concrete, not pure black, so the facade still
-			# reads as a surface against the sky.
-			var black := Color(0.105, 0.112, 0.135)
-			if local_x < 3 or local_y < 3 or local_x > cell - 4 or local_y > cell - 4:
-				img.set_pixel(x, y, black)
-				continue
-			var r: float = fmod(float(cell_x * 37 + cell_y * 91 + cell_x * cell_y * 13), 100.0) / 100.0
-			if r > 0.74:
-				var warm: float = 0.75 + 0.25 * fmod(float(cell_x * 17 + cell_y * 5), 10.0) / 10.0
-				img.set_pixel(x, y, Color(1.0 * warm, 0.86 * warm, 0.62 * warm))
-			else:
-				img.set_pixel(x, y, black)
+			img.set_pixel(x, y, concrete)
+	for cy in range(8):
+		for cx in range(8):
+			var seed_i: int = cx * 31 + cy * 57 + cx * cy * 7
+			var kind: float = float(seed_i % 100) / 100.0
+			# 0.00-0.38 dark, 0.38-0.52 dim, 0.52-0.86 warm lit, above that cool lit.
+			var lit: bool = kind > 0.58
+			var warm: bool = kind <= 0.86
+			var bright: float = 0.34 + float((seed_i * 13) % 34) / 100.0
+			var col := Color(0.0, 0.0, 0.0)
+			if lit and warm:
+				col = Color(1.0 * bright, 0.84 * bright, 0.58 * bright)
+			elif lit:
+				col = Color(0.72 * bright, 0.86 * bright, 1.0 * bright)
+			# Window frame: 6 px of concrete on every side, a 4 px mullion down the middle.
+			var x0: int = cx * cell + 6
+			var y0: int = cy * cell + 6
+			var x1: int = cx * cell + cell - 7
+			var y1: int = cy * cell + cell - 7
+			for yy in range(y0, y1):
+				for xx in range(x0, x1):
+					var mid: int = cx * cell + cell / 2
+					if absi(xx - mid) < 2:
+						continue
+					if lit:
+						img.set_pixel(xx, yy, col)
+	return ImageTexture.create_from_image(img)
+
+## Radial falloff for the halo around a neon sign.
+func _halo_texture() -> ImageTexture:
+	var n := 64
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y in range(n):
+		for x in range(n):
+			var dx: float = (float(x) + 0.5) / float(n) * 2.0 - 1.0
+			var dy: float = (float(y) + 0.5) / float(n) * 2.0 - 1.0
+			var d: float = clampf(1.0 - sqrt(dx * dx + dy * dy), 0.0, 1.0)
+			img.set_pixel(x, y, Color(1, 1, 1, pow(d, 2.2)))
 	return ImageTexture.create_from_image(img)
 
 ## Soft vertical falloff used for the wet-road reflections under every light.
@@ -453,18 +477,58 @@ func _build_furniture(mesh: ArrayMesh) -> void:
 			var w: float = _rng.randf_range(3.4, 6.0)
 			var hh: float = _rng.randf_range(1.6, 3.0)
 			var n: Vector3 = Vector3(-side, 0.0, 0.0)
-			var a := Vector3(sx, h0, sz - w * 0.5)
-			var b := Vector3(sx, h0, sz + w * 0.5)
-			var c := Vector3(sx, h0 + hh, sz + w * 0.5)
-			var d := Vector3(sx, h0 + hh, sz - w * 0.5)
-			_add(st4, a, n, Vector2(0, 0))
-			_add(st4, c, n, Vector2(1, 1))
-			_add(st4, b, n, Vector2(1, 0))
-			_add(st4, a, n, Vector2(0, 0))
-			_add(st4, d, n, Vector2(0, 1))
-			_add(st4, c, n, Vector2(1, 1))
+			# Three neon bars with gaps between them, not one flat rectangle.
+			var bars: int = 3
+			var gap: float = hh * 0.18
+			var bar_h: float = (hh - gap * float(bars - 1)) / float(bars)
+			for b_i in range(bars):
+				var by: float = h0 + float(b_i) * (bar_h + gap)
+				var bar_w: float = w * (1.0 if b_i == 1 else 0.72)
+				var cx0: float = sz - bar_w * 0.5
+				var cx1: float = sz + bar_w * 0.5
+				var a := Vector3(sx, by, cx0)
+				var b := Vector3(sx, by, cx1)
+				var c := Vector3(sx, by + bar_h, cx1)
+				var d := Vector3(sx, by + bar_h, cx0)
+				_add(st4, a, n, Vector2(0, 0))
+				_add(st4, c, n, Vector2(1, 1))
+				_add(st4, b, n, Vector2(1, 0))
+				_add(st4, a, n, Vector2(0, 0))
+				_add(st4, d, n, Vector2(0, 1))
+				_add(st4, c, n, Vector2(1, 1))
 			st4.set_material(mat)
 			st4.commit(mesh)
+			# Soft halo in front of the sign, only where the quality can afford it.
+			if _quality_level() > 0:
+				var st5 := SurfaceTool.new()
+				st5.begin(Mesh.PRIMITIVE_TRIANGLES)
+				var ox: float = -side * 0.35
+				var hw: float = w * 0.95
+				var hh2: float = hh * 1.25
+				var hy: float = h0 + hh * 0.5
+				var q0 := Vector3(sx + ox, hy - hh2 * 0.5, sz - hw)
+				var q1 := Vector3(sx + ox, hy - hh2 * 0.5, sz + hw)
+				var q2 := Vector3(sx + ox, hy + hh2 * 0.5, sz + hw)
+				var q3 := Vector3(sx + ox, hy + hh2 * 0.5, sz - hw)
+				var hn: Vector3 = Vector3(-side, 0.0, 0.0)
+				_add(st5, q0, hn, Vector2(0, 0))
+				_add(st5, q2, hn, Vector2(1, 1))
+				_add(st5, q1, hn, Vector2(1, 0))
+				_add(st5, q0, hn, Vector2(0, 0))
+				_add(st5, q3, hn, Vector2(0, 1))
+				_add(st5, q2, hn, Vector2(1, 1))
+				var halo := _sign_material(mat.albedo_color)
+				halo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				halo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				halo.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+				halo.albedo_texture = _halo_texture()
+				halo.albedo_color = Color(mat.albedo_color.r, mat.albedo_color.g, mat.albedo_color.b, 0.35)
+				halo.emission_energy_multiplier = 0.9
+				halo.emission_texture = halo.albedo_texture
+				halo.cull_mode = BaseMaterial3D.CULL_DISABLED
+				halo.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+				st5.set_material(halo)
+				st5.commit(mesh)
 
 func _build_glow(mesh: ArrayMesh) -> void:
 	var hl: float = chunk_length * 0.5

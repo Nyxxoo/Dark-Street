@@ -28,6 +28,7 @@ var _wheel_base_y: Dictionary = {}
 var _wheel_spin: float = 0.0
 const FALLBACK_MODEL: String = "res://vehicles/bmw/m4_g82/model/scene.gltf"
 
+var _smoke: GPUParticles3D = null
 var _loaded_model_path: String = ""
 var _model_root: Node3D = null
 
@@ -47,6 +48,7 @@ func _ready() -> void:
 	# CarPhysics resolves its config in _ready(), which runs after this node (children
 	# are ready before parents), so the first model load has to wait one idle frame.
 	apply_customization.call_deferred()
+	_setup_smoke()
 
 func apply_customization() -> void:
 	if car == null:
@@ -62,7 +64,23 @@ func apply_customization() -> void:
 		if palette.size() > 0:
 			col = palette[clampi(GameState.paint_index, 0, palette.size() - 1)]
 	if paint_material is StandardMaterial3D:
-		(paint_material as StandardMaterial3D).albedo_color = col
+		var paint: StandardMaterial3D = paint_material as StandardMaterial3D
+		paint.albedo_color = col
+		# Metallic paint with a clearcoat, so the body picks up the street lights.
+		var level: int = 1
+		if typeof(GameState) != TYPE_NIL:
+			level = GameState.quality_level
+		if level > 0:
+			paint.metallic = 0.72
+			paint.metallic_specular = 0.6
+			paint.roughness = 0.24
+			paint.clearcoat_enabled = true
+			paint.clearcoat = 1.0
+			paint.clearcoat_roughness = 0.08
+		else:
+			paint.metallic = 0.35
+			paint.roughness = 0.35
+			paint.clearcoat_enabled = false
 
 func _load_model(path: String) -> void:
 	if body_holder == null or not ResourceLoader.exists(path):
@@ -95,6 +113,64 @@ func _load_model(path: String) -> void:
 		_load_model(FALLBACK_MODEL)
 		return
 	_fit_model(inst)
+
+## Tyre smoke on a drift: a cheap particle burst at the rear axle, only where the
+## quality setting can afford the extra fill.
+func _setup_smoke() -> void:
+	var level: int = 1
+	if typeof(GameState) != TYPE_NIL:
+		level = GameState.quality_level
+	if level <= 0 or car == null:
+		return
+	var puff := GPUParticles3D.new()
+	puff.name = "TyreSmoke"
+	puff.amount = 26
+	puff.lifetime = 1.2
+	puff.local_coords = false
+	puff.emitting = false
+	puff.position = Vector3(0.0, 0.28, 1.35)
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3(0.0, 0.55, 1.0)
+	pm.spread = 38.0
+	pm.initial_velocity_min = 1.2
+	pm.initial_velocity_max = 3.0
+	pm.gravity = Vector3(0.0, 0.9, 0.0)
+	pm.damping_min = 1.4
+	pm.damping_max = 2.6
+	pm.scale_min = 0.55
+	pm.scale_max = 1.5
+	pm.color = Color(0.80, 0.80, 0.84, 0.42)
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(1, 1, 1, 0.0))
+	ramp.set_color(1, Color(1, 1, 1, 0.55))
+	var ramp_tex := GradientTexture1D.new()
+	ramp_tex.gradient = ramp
+	pm.color_ramp = ramp_tex
+	puff.process_material = pm
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.5, 1.5)
+	var smoke_mat := StandardMaterial3D.new()
+	smoke_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smoke_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smoke_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	smoke_mat.vertex_color_use_as_albedo = true
+	smoke_mat.albedo_texture = _smoke_texture()
+	smoke_mat.albedo_color = Color(0.85, 0.85, 0.88, 0.5)
+	quad.material = smoke_mat
+	puff.draw_pass_1 = quad
+	add_child(puff)
+	_smoke = puff
+
+func _smoke_texture() -> ImageTexture:
+	var n := 48
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y in range(n):
+		for x in range(n):
+			var dx: float = (float(x) + 0.5) / float(n) * 2.0 - 1.0
+			var dy: float = (float(y) + 0.5) / float(n) * 2.0 - 1.0
+			var d: float = clampf(1.0 - sqrt(dx * dx + dy * dy), 0.0, 1.0)
+			img.set_pixel(x, y, Color(1, 1, 1, pow(d, 1.5)))
+	return ImageTexture.create_from_image(img)
 
 ## Multiplies a colour over every surface of a low-poly body, so the garage cars read
 ## as different vehicles instead of four copies of the same blue.
@@ -189,6 +265,9 @@ func _process(delta: float) -> void:
 		if w != null:
 			w.rotation.x = -_wheel_spin
 			w.position.y = float(_wheel_base_y.get(key, w.position.y)) + (float(car.wheel_compression.get(key, 0.0)) - 0.5) * 0.12
+	if _smoke != null:
+		var drifting: bool = car.is_drifting or car.slip_ratio > 0.62
+		_smoke.emitting = drifting and car.get_speed_kmh() > 18.0
 	if steering_wheel != null:
 		steering_wheel.rotation.z = steer_rad * 2.2
 	if body_holder != null:
