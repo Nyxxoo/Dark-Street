@@ -69,20 +69,14 @@ func apply_customization() -> void:
 		var paint: StandardMaterial3D = paint_material as StandardMaterial3D
 		paint.albedo_color = col
 		# Metallic paint with a clearcoat, so the body picks up the street lights.
-		var level: int = 1
-		if typeof(GameState) != TYPE_NIL:
-			level = GameState.quality_level
-		if level > 0:
-			paint.metallic = 0.72
-			paint.metallic_specular = 0.6
-			paint.roughness = 0.24
-			paint.clearcoat_enabled = true
-			paint.clearcoat = 1.0
-			paint.clearcoat_roughness = 0.08
-		else:
-			paint.metallic = 0.35
-			paint.roughness = 0.35
-			paint.clearcoat_enabled = false
+		# The compatibility renderer has no reflection probes, so a high metallic paint
+		# reflects nothing and reads as black. Keep the metal low, lift the albedo, and
+		# let the key light below do the shaping.
+		paint.albedo_color = Color(minf(col.r * 1.7 + 0.07, 1.0), minf(col.g * 1.7 + 0.07, 1.0), minf(col.b * 1.7 + 0.07, 1.0))
+		paint.metallic = 0.22
+		paint.metallic_specular = 0.55
+		paint.roughness = 0.36
+		paint.clearcoat_enabled = false
 
 func _load_model(path: String) -> void:
 	if body_holder == null or not ResourceLoader.exists(path):
@@ -148,25 +142,28 @@ func _setup_lights() -> void:
 		glow.material_override = gmat
 		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(glow)
-	for sx in [-0.66, 0.66]:
-		var tail := MeshInstance3D.new()
-		var tm := BoxMesh.new()
-		tm.size = Vector3(0.42, 0.13, 0.06)
-		tail.mesh = tm
-		tail.position = Vector3(sx, 0.80, 2.02)
-		var tmat := StandardMaterial3D.new()
-		tmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		tmat.emission_enabled = true
-		tmat.albedo_color = Color(1.0, 0.12, 0.10)
-		tmat.emission = Color(1.0, 0.10, 0.08)
-		tmat.emission_energy_multiplier = 2.6
-		tail.material_override = tmat
-		tail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(tail)
+	# Two slim bars per side instead of one fat block, so the rear reads as tail
+	# lights with a gap and a shape rather than a single red smear.
+	for sx in [-0.74, 0.74]:
+		for ty in [0.88, 0.735]:
+			var tail := MeshInstance3D.new()
+			var tm := BoxMesh.new()
+			tm.size = Vector3(0.36, 0.075, 0.05)
+			tail.mesh = tm
+			tail.position = Vector3(sx, ty, 2.02)
+			var tmat := StandardMaterial3D.new()
+			tmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			tmat.emission_enabled = true
+			tmat.albedo_color = Color(0.9, 0.10, 0.09)
+			tmat.emission = Color(1.0, 0.09, 0.07)
+			tmat.emission_energy_multiplier = 1.5
+			tail.material_override = tmat
+			tail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(tail)
 	var tail_light := OmniLight3D.new()
 	tail_light.position = Vector3(0.0, 0.85, 2.3)
-	tail_light.omni_range = 5.0
-	tail_light.light_energy = 1.4
+	tail_light.omni_range = 3.5
+	tail_light.light_energy = 0.85
 	tail_light.light_color = Color(1.0, 0.15, 0.12)
 	tail_light.shadow_enabled = false
 	add_child(tail_light)
@@ -181,6 +178,17 @@ func _setup_lights() -> void:
 		rim.light_color = Color(0.62, 0.76, 1.0)
 		rim.shadow_enabled = false
 		add_child(rim)
+	# Key light: a soft short-range lamp that rides above and behind the car, so the
+	# bodywork, panels and wheels read even when no street lamp is overhead.
+	var key := OmniLight3D.new()
+	key.name = "KeyLight"
+	key.position = Vector3(0.0, 3.3, 0.9)
+	key.omni_range = 9.0
+	key.omni_attenuation = 1.4
+	key.light_energy = 2.4
+	key.light_color = Color(1.0, 0.94, 0.86)
+	key.shadow_enabled = false
+	add_child(key)
 
 ## Tyre smoke on a drift: a cheap particle burst at the rear axle, only where the
 ## quality setting can afford the extra fill.

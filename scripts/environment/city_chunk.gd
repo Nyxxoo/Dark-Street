@@ -218,10 +218,10 @@ func _window_texture() -> ImageTexture:
 	var floor_lit: Array = []
 	for r in range(rows):
 		var v: float = _rng.randf()
-		floor_lit.append(v > 0.55)
+		floor_lit.append(v > 0.42)
 	for r in range(rows):
 		for c in range(cols):
-			var lit: bool = floor_lit[r] and _rng.randf() > 0.28
+			var lit: bool = floor_lit[r] and _rng.randf() > 0.18
 			var warm: bool = _rng.randf() > 0.3
 			var bright: float = 0.45 + _rng.randf() * 0.4
 			var col := Color(0.0, 0.0, 0.0)
@@ -478,7 +478,9 @@ func _build_buildings(mesh: ArrayMesh) -> void:
 				_box(awnings, Vector3((ax0 + ax1) * 0.5, 2.95, cz), Vector3(aw, 0.08, panel_w + 0.6))
 			u += width + 6.0
 			z = z1 - 0.08
-	# Distant skyline silhouette, two rows, no windows lit on the far one.
+	# Distant skyline blocks. They carry the facade texture with its window grid, not
+	# the flat roof material: an untextured block this tall reads as a slab floating
+	# above the roofline with nothing under it.
 	for side in [-1.0, 1.0]:
 		var z2: float = hl
 		while z2 > -hl:
@@ -486,7 +488,7 @@ func _build_buildings(mesh: ArrayMesh) -> void:
 			var h: float = _rng.randf_range(30.0, 78.0)
 			var d: float = _rng.randf_range(14.0, 30.0)
 			var x: float = side * _rng.randf_range(46.0, 78.0)
-			_box(roofs, Vector3(x, h * 0.5, z2 - w * 0.5), Vector3(d, h, w))
+			_box(st, Vector3(x, h * 0.5, z2 - w * 0.5), Vector3(d, h, w))
 			z2 -= w + _rng.randf_range(4.0, 14.0)
 	st.set_material(_building)
 	st.commit(mesh)
@@ -504,10 +506,12 @@ func _build_furniture(mesh: ArrayMesh) -> void:
 	# Street lamps on the median, both arms over the carriageway.
 	var z: float = hl - 10.0
 	while z > -hl:
-		_cylinder(st, Vector3(0.0, kerb_height, z), 0.11, 8.4, 6)
+		_cylinder(st, Vector3(0.0, kerb_height, z), 0.11, 9.3, 6)
 		for side in [-1.0, 1.0]:
-			_box(st, Vector3(side * 1.6, 8.5, z), Vector3(3.4, 0.16, 0.16))
-			_box(st, Vector3(side * 3.2, 8.32, z), Vector3(0.7, 0.22, 0.34))
+			# Short arms at 9.4 m: long arms at 8.5 m hung directly over the chase
+			# camera and read from below as a slab floating in the sky.
+			_box(st, Vector3(side * 1.15, 9.4, z), Vector3(2.3, 0.16, 0.16))
+			_box(st, Vector3(side * 2.25, 9.22, z), Vector3(0.7, 0.22, 0.34))
 		z -= 13.5
 	# Traffic lights at the chunk ends.
 	for zt in [hl - 1.5, -hl + 1.5]:
@@ -538,7 +542,7 @@ func _build_furniture(mesh: ArrayMesh) -> void:
 	var z5: float = hl - 10.0
 	while z5 > -hl:
 		for side in [-1.0, 1.0]:
-			_box(st2, Vector3(side * 3.2, 8.28, z5), Vector3(0.66, 0.12, 0.30))
+			_box(st2, Vector3(side * 2.25, 9.18, z5), Vector3(0.66, 0.12, 0.30))
 		z5 -= 13.5
 	st2.set_material(_lamp)
 	st2.commit(mesh)
