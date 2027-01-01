@@ -54,9 +54,9 @@ func _make_materials() -> void:
 	_line_yellow.roughness = 0.7
 
 	_rail = StandardMaterial3D.new()
-	_rail.albedo_color = Color(0.62, 0.64, 0.68)
-	_rail.metallic = 0.75
-	_rail.roughness = 0.42
+	_rail.albedo_color = Color(0.74, 0.76, 0.80)
+	_rail.metallic = 0.15
+	_rail.roughness = 0.55
 
 	_lamp = StandardMaterial3D.new()
 	_lamp.albedo_color = Color(0.10, 0.10, 0.11)
@@ -116,8 +116,8 @@ func _build_ground(mesh: ArrayMesh) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var hl: float = chunk_length * 0.5
-	_quad(st, Vector3(-190.0, road_height - 0.14, hl), Vector3(190.0, road_height - 0.14, hl), Vector3(190.0, road_height - 0.14, -hl), Vector3(-190.0, road_height - 0.14, -hl), 0.06)
-	# Gravel shoulder strip between the sand and the asphalt.
+	# Gravel shoulder strip between the sand and the asphalt. The wide desert
+	# floor is one static plane in the main scene, so the chunks never overlap it.
 	_quad(st, Vector3(-road_width * 0.5 - 4.0, road_height - 0.04, hl), Vector3(-road_width * 0.5, road_height - 0.04, hl), Vector3(-road_width * 0.5, road_height - 0.02, -hl), Vector3(-road_width * 0.5 - 4.0, road_height - 0.02, -hl), 0.3)
 	_quad(st, Vector3(road_width * 0.5, road_height - 0.04, hl), Vector3(road_width * 0.5 + 4.0, road_height - 0.04, hl), Vector3(road_width * 0.5 + 4.0, road_height - 0.02, -hl), Vector3(road_width * 0.5, road_height - 0.02, -hl), 0.3)
 	st.set_material(_sand)
