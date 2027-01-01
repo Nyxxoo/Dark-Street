@@ -35,7 +35,7 @@ func _ready() -> void:
 	load_game()
 
 func save_game() -> void:
-	var cfg := ConfigFile.new()
+	var cfg = ConfigFile.new()
 	cfg.set_value("player", "credits", credits)
 	cfg.set_value("player", "selected_vehicle_id", selected_vehicle_id)
 	cfg.set_value("player", "unlocked_vehicles", unlocked_vehicles)
@@ -56,7 +56,7 @@ func save_game() -> void:
 	cfg.save(SAVE_PATH)
 
 func load_game() -> void:
-	var cfg := ConfigFile.new()
+	var cfg = ConfigFile.new()
 	if cfg.load(SAVE_PATH) != OK: return
 	credits = int(cfg.get_value("player", "credits", 35000))
 	selected_vehicle_id = str(cfg.get_value("player", "selected_vehicle_id", "toyota_shas_70"))
@@ -92,7 +92,7 @@ func buy_or_select_vehicle(vehicle_id: String, price: int) -> bool:
 	return true
 
 func upgrade_stat(stat_name: String) -> bool:
-	var lvl := 1
+	var lvl = 1
 	match stat_name:
 		"engine": lvl = engine_level
 		"suspension": lvl = suspension_level
@@ -100,7 +100,7 @@ func upgrade_stat(stat_name: String) -> bool:
 		"brakes": lvl = brakes_level
 		_: return false
 	if lvl >= 5: return false
-	var cost := lvl * 3500
+	var cost = lvl * 3500
 	if credits < cost: return false
 	credits -= cost
 	match stat_name:

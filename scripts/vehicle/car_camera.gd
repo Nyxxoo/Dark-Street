@@ -21,9 +21,9 @@ func get_mode_label() -> String:
 
 func _process(delta: float) -> void:
 	if target == null: return
-	var offset := Vector3(0.0, 2.9, 7.8)
-	var look_ahead := Vector3(0.0, 1.35, -18.0)
-	var speed_p := 9.5
+	var offset = Vector3(0.0, 2.9, 7.8)
+	var look_ahead = Vector3(0.0, 1.35, -18.0)
+	var speed_p = 9.5
 	match mode:
 		CameraMode.HOOD: offset = Vector3(0.0, 1.48, -0.85); look_ahead = Vector3(0.0, 1.15, -24.0); speed_p = 30.0
 		CameraMode.COCKPIT: offset = Vector3(-0.36, 1.36, 0.25); look_ahead = Vector3(-0.15, 1.15, -22.0); speed_p = 36.0

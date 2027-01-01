@@ -36,6 +36,6 @@ extends Resource
 @export var paint_color: Color = Color(0.78, 0.75, 0.68, 1.0)
 
 func sample_torque(rpm_value: float) -> float:
-	var norm := clamp((rpm_value - idle_rpm) / max(1.0, redline_rpm - idle_rpm), 0.0, 1.0)
-	var shape := 1.0 - pow((norm - 0.55) * 1.45, 2.0)
+	var norm = clamp((rpm_value - idle_rpm) / max(1.0, redline_rpm - idle_rpm), 0.0, 1.0)
+	var shape = 1.0 - pow((norm - 0.55) * 1.45, 2.0)
 	return peak_torque_nm * clamp(shape, 0.42, 1.0)

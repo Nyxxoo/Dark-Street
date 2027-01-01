@@ -20,7 +20,7 @@ func _process(_delta: float) -> void:
 	if car == null or chunks.size() < 2:
 		return
 
-	var span := chunk_length * chunks.size()
+	var span = chunk_length * chunks.size()
 	for chunk in chunks:
 		# The car drives toward negative Z. Recycle sections once they are behind it.
 		if chunk.global_position.z > car.global_position.z + recycle_margin:

@@ -33,13 +33,11 @@ jobs:
 
       # The runner image already ships the Android SDK. android-actions/setup-android
       # is not used: it runs `sdkmanager tools`, and the `tools` package no longer
-      # exists in Google's repository, which fails the step ("Failed to find
-      # package 'tools'").
+      # exists in Google's repository, which fails the step.
       - name: Install Android SDK packages
         run: |
           SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
           echo "SDK root: $SDK_ROOT"
-          echo "platforms before: $(ls "$SDK_ROOT/platforms" 2>/dev/null | tr '\n' ' ')"
           SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           [ -x "$SDKMANAGER" ] || SDKMANAGER="$(command -v sdkmanager || true)"
           if [ -n "$SDKMANAGER" ]; then
@@ -47,9 +45,7 @@ jobs:
             yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" \
               || echo "sdkmanager returned non-zero; continuing with the runner's preinstalled SDK"
           fi
-          echo "platforms after: $(ls "$SDK_ROOT/platforms" 2>/dev/null | tr '\n' ' ')"
           echo "build-tools: $(ls "$SDK_ROOT/build-tools" 2>/dev/null | tr '\n' ' ')"
-          echo "ANDROID_HOME=$ANDROID_HOME ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
 
       - name: Download Godot 4.3 editor and export templates
         run: |
@@ -66,7 +62,32 @@ jobs:
           unzip -q "$RUNNER_TEMP/godot/templates.tpz" -d "$RUNNER_TEMP/godot/templates"
           test -d "$RUNNER_TEMP/godot/templates/templates"
           cp -a "$RUNNER_TEMP/godot/templates/templates/." "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          ls "$HOME/.local/share/godot/export_templates/4.3.stable/" | head -20
           godot --version
+
+      # Godot 4.3 validates the Android export against its Editor Settings, not the
+      # shell environment: it wants an SDK path, a Java SDK path and a debug keystore
+      # there, or it refuses with "configuration errors". Write them before any
+      # editor run.
+      - name: Configure Godot editor settings and debug keystore
+        run: |
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          mkdir -p "$HOME/.config/godot" "$HOME/.android"
+          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android \
+            -keystore "$HOME/.android/debug.keystore" -storepass android \
+            -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+          SETTINGS="$HOME/.config/godot/editor_settings-4.3.tres"
+          {
+            echo '[gd_resource type="EditorSettings" format=3]'
+            echo ''
+            echo '[resource]'
+            echo "export/android/android_sdk_path = \"$SDK_ROOT\""
+            echo "export/android/java_sdk_path = \"$JAVA_HOME\""
+            echo "export/android/debug_keystore = \"$HOME/.android/debug.keystore\""
+            echo "export/android/debug_keystore_user = \"androiddebugkey\""
+            echo "export/android/debug_keystore_pass = \"android\""
+          } > "$SETTINGS"
+          cat "$SETTINGS"
 
       - name: Import project assets
         run: godot --headless --editor --path . --quit
@@ -76,6 +97,7 @@ jobs:
           mkdir -p build
           godot --headless --path . --export-debug "Android" build/DARK_STREET-debug.apk
           test -s build/DARK_STREET-debug.apk
+          ls -la build
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4

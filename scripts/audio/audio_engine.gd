@@ -29,11 +29,11 @@ func _ready() -> void:
 
 func sync_vehicle_profile() -> void:
 	if car == null or car.config == null: return
-	var prof := car.config.audio_profile_id
+	var prof = car.config.audio_profile_id
 	if prof == _active_profile or prof == "": return
 	_active_profile = prof
-	var idle_p := "res://assets/audio/profiles/%s_idle.wav" % prof
-	var loop_p := "res://assets/audio/profiles/%s_loop.wav" % prof
+	var idle_p = "res://assets/audio/profiles/%s_idle.wav" % prof
+	var loop_p = "res://assets/audio/profiles/%s_loop.wav" % prof
 	if ResourceLoader.exists(idle_p) and idle_player != null:
 		idle_player.stream = ResourceLoader.load(idle_p); idle_player.play()
 	if ResourceLoader.exists(loop_p) and engine_player != null:
@@ -42,9 +42,9 @@ func sync_vehicle_profile() -> void:
 func _process(_delta: float) -> void:
 	if car == null: return
 	sync_vehicle_profile()
-	var muted := typeof(GameState) != TYPE_NIL and GameState.audio_muted
-	var speed_t := clamp(car.get_speed_kmh() / 260.0, 0.0, 1.0)
-	var rpm_norm := clamp((car.rpm - 900.0) / 6000.0, 0.0, 1.0)
+	var muted = typeof(GameState) != TYPE_NIL and GameState.audio_muted
+	var speed_t = clamp(car.get_speed_kmh() / 260.0, 0.0, 1.0)
+	var rpm_norm = clamp((car.rpm - 900.0) / 6000.0, 0.0, 1.0)
 	if muted:
 		for p in [idle_player, engine_player, tire_player, road_player, wind_player]:
 			if p != null: p.volume_db = -80.0
@@ -54,7 +54,7 @@ func _process(_delta: float) -> void:
 		engine_player.pitch_scale = lerp(0.72, 2.65, rpm_norm)
 		engine_player.volume_db = linear_to_db(lerp(0.16, 0.95, clamp(car.throttle_input * 0.72 + rpm_norm * 0.28, 0.0, 1.0)))
 	if tire_player != null:
-		var slip := car.is_drifting or car.slip_ratio > 0.42
+		var slip = car.is_drifting or car.slip_ratio > 0.42
 		tire_player.volume_db = linear_to_db(clamp(car.slip_ratio * 0.65, 0.02, 0.75)) if slip else -45.0
 	if road_player != null: road_player.volume_db = linear_to_db(lerp(0.02, 0.35, speed_t))
 	if wind_player != null:

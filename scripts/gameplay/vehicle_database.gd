@@ -18,7 +18,7 @@ func reload_database() -> void:
 	entries.clear()
 	for p in CONFIG_PATHS:
 		if ResourceLoader.exists(p):
-			var cfg := ResourceLoader.load(p) as VehicleConfig
+			var cfg = ResourceLoader.load(p) as VehicleConfig
 			if cfg != null: entries.append(cfg)
 
 func get_by_id(vehicle_id: String) -> VehicleConfig:

@@ -14,14 +14,14 @@ func _ready() -> void:
 	apply_environment()
 
 func apply_environment() -> void:
-	var env_node := get_node_or_null(world_environment_path) as WorldEnvironment
-	var sun := get_node_or_null(sun_light_path) as DirectionalLight3D
+	var env_node = get_node_or_null(world_environment_path) as WorldEnvironment
+	var sun = get_node_or_null(sun_light_path) as DirectionalLight3D
 	if env_node == null: return
-	var env := env_node.environment if env_node.environment != null else Environment.new()
+	var env = env_node.environment if env_node.environment != null else Environment.new()
 	env.background_mode = Environment.BG_SKY
-	var sky := Sky.new()
+	var sky = Sky.new()
 	if ResourceLoader.exists(hdri_path):
-		var pano := PanoramaSkyMaterial.new()
+		var pano = PanoramaSkyMaterial.new()
 		pano.panorama = ResourceLoader.load(hdri_path)
 		pano.energy_multiplier = 0.28 if night_mode else 0.85
 		sky.sky_material = pano
