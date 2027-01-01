@@ -31,7 +31,7 @@ var touch_sensitivity: float = 1.0
 var audio_muted: bool = false
 var quality_level: int = 2          # 0 low, 1 medium, 2 high
 var steer_on_right: bool = false    # control layout
-var selected_map: String = "desert" # desert | coast
+var selected_map: String = "city"   # city | desert
 
 const PAINT_PALETTE: Array[Color] = [
 	Color(0.78, 0.75, 0.68, 1.0),
@@ -97,7 +97,9 @@ func load_game() -> void:
 	audio_muted = bool(cfg.get_value("settings", "audio_muted", false))
 	quality_level = int(cfg.get_value("settings", "quality_level", 2))
 	steer_on_right = bool(cfg.get_value("settings", "steer_on_right", false))
-	selected_map = str(cfg.get_value("settings", "selected_map", "desert"))
+	selected_map = str(cfg.get_value("settings", "selected_map", "city"))
+	if selected_map != "city" and selected_map != "desert":
+		selected_map = "city"
 
 ## True when this car has a real model and can therefore be the car on the road.
 func is_drivable(vehicle_id: String) -> bool:

@@ -36,10 +36,19 @@ func _process(delta: float) -> void:
 	if car != null:
 		speed_t = clampf(car.get_speed_kmh() / 220.0, 0.0, 1.0)
 
-	var offset: Vector3 = Vector3(0.0, chase_height, chase_distance + speed_t * 1.1)
+	# Portrait phones are tall and narrow: keeping the vertical FOV would squeeze the
+	# horizontal view until the car filled the screen, so portrait keeps the width
+	# and lets the extra height show sky and road instead.
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	var portrait: bool = vp.y > vp.x * 1.05
+	keep_aspect = Camera3D.KEEP_WIDTH if portrait else Camera3D.KEEP_HEIGHT
+	var height_extra: float = 0.55 if portrait else 0.0
+	var distance_extra: float = 1.1 if portrait else 0.0
+
+	var offset: Vector3 = Vector3(0.0, chase_height + height_extra, chase_distance + distance_extra + speed_t * 1.1)
 	var look_ahead: Vector3 = Vector3(0.0, 1.05, -14.0 - speed_t * 8.0)
 	var responsiveness: float = 7.5
-	var want_fov: float = 68.0 + speed_t * 8.0
+	var want_fov: float = (78.0 if portrait else 68.0) + speed_t * 8.0
 	match mode:
 		CameraMode.HOOD:
 			offset = Vector3(0.0, 1.30, -0.55)

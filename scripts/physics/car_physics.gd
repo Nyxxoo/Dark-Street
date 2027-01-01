@@ -52,8 +52,16 @@ func _ready() -> void:
 	_apply_class_com()
 	# Spawn guard: the car always starts centred on the road, never out on the
 	# shoulder or on top of the guardrail, whatever the scene or save says.
-	position.x = clampf(position.x, -8.0, 8.0)
-	position.y = maxf(position.y, 0.30 + 0.35)
+	var on_city: bool = typeof(GameState) != TYPE_NIL and GameState.selected_map != "desert"
+	if on_city:
+		# City layout: raised median down the middle, so start in the right-hand
+		# lane (median 2.2 m wide, 3.4 m lanes) instead of on the median itself.
+		position.x = 1.1 + 3.4 * 0.5
+		position.z = 0.0
+		position.y = 0.35
+	else:
+		position.x = clampf(position.x, -8.0, 8.0)
+		position.y = maxf(position.y, 0.35)
 
 func _collect_rays() -> void:
 	_rays.clear()

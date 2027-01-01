@@ -20,12 +20,60 @@ func _ready() -> void:
 		wet_road = GameState.wet_road
 		night_mode = GameState.night_mode
 		quality_preset = GameState.quality_preset
-		coastal = GameState.selected_map == "coast"
+		coastal = GameState.selected_map != "desert"
 	if coastal:
 		night_mode = true
-		apply_coast()
+		apply_city()
 		return
 	apply_environment()
+
+## Night city: dark blue sky with a warm haze at the horizon, city glow, fog that
+## picks up the street lights, and a weak moon for the shadows.
+func apply_city() -> void:
+	var env_node: WorldEnvironment = get_node_or_null(world_environment_path) as WorldEnvironment
+	var sun: DirectionalLight3D = get_node_or_null(sun_light_path) as DirectionalLight3D
+	if env_node == null:
+		return
+	var env: Environment = env_node.environment
+	if env == null:
+		env = Environment.new()
+	var sky_mat: ProceduralSkyMaterial = ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.004, 0.006, 0.016)
+	sky_mat.sky_horizon_color = Color(0.028, 0.030, 0.055)
+	sky_mat.sky_curve = 0.10
+	sky_mat.ground_bottom_color = Color(0.010, 0.012, 0.018)
+	sky_mat.ground_horizon_color = Color(0.090, 0.075, 0.080)
+	sky_mat.sun_angle_max = 8.0
+	sky_mat.sun_curve = 0.05
+	# A flat night sky instead of a procedural one: on the compatibility renderer
+	# the procedural sky came out white, and a night street does not need it.
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.020, 0.026, 0.048)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.34, 0.40, 0.62)
+	env.ambient_light_energy = 0.62
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.0
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	env.fog_light_color = Color(0.055, 0.058, 0.095)
+	env.fog_density = 0.0062
+	env.fog_sky_affect = 0.12
+	env.fog_aerial_perspective = 0.0
+	env.glow_enabled = true
+	env.glow_intensity = 0.22
+	env.glow_bloom = 0.06
+	env.glow_hdr_threshold = 1.0
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	env.ssao_enabled = false
+	env_node.environment = env
+	if sun != null:
+		sun.rotation_degrees = Vector3(-52.0, 34.0, 0.0)
+		sun.light_color = Color(0.52, 0.62, 0.90)
+		sun.light_energy = 0.55
+		sun.shadow_enabled = false
+		sun.directional_shadow_max_distance = 90.0
 
 func apply_coast() -> void:
 	var env_node: WorldEnvironment = get_node_or_null(world_environment_path) as WorldEnvironment
@@ -58,7 +106,7 @@ func apply_coast() -> void:
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.fog_light_color = Color(0.07, 0.16, 0.22)
 	env.fog_density = 0.0030
-	env.fog_sky_affect = 0.30
+	env.fog_sky_affect = 0.12
 	env.fog_aerial_perspective = 0.0
 	env.ssao_enabled = false
 	env.glow_enabled = false
@@ -111,7 +159,7 @@ func apply_environment() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_sky_contribution = 1.0
-	env.ambient_light_energy = 1.15 if not night_mode else 0.7
+	env.ambient_light_energy = 0.50 if not night_mode else 0.7
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 1.05

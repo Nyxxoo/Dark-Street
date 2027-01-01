@@ -182,16 +182,16 @@ func _build() -> void:
 	if typeof(GameState) != TYPE_NIL:
 		current_map = GameState.selected_map
 	_map_buttons.clear()
+	var mb_city := _toggle_button("CITY NIGHT")
+	mb_city.button_pressed = current_map == "city"
+	mb_city.pressed.connect(_on_map.bind("city"))
+	map_row.add_child(mb_city)
+	_map_buttons.append(mb_city)
 	var mb_desert := _toggle_button("DESERT HIGHWAY")
-	mb_desert.button_pressed = current_map != "coast"
+	mb_desert.button_pressed = current_map == "desert"
 	mb_desert.pressed.connect(_on_map.bind("desert"))
 	map_row.add_child(mb_desert)
 	_map_buttons.append(mb_desert)
-	var mb_coast := _toggle_button("COAST NIGHT")
-	mb_coast.button_pressed = current_map == "coast"
-	mb_coast.pressed.connect(_on_map.bind("coast"))
-	map_row.add_child(mb_coast)
-	_map_buttons.append(mb_coast)
 
 	# Sound
 	var row4 := HBoxContainer.new()
@@ -345,7 +345,7 @@ func _on_map(map_id: String) -> void:
 	GameState.selected_map = map_id
 	GameState.save_game()
 	for i in range(_map_buttons.size()):
-		_map_buttons[i].button_pressed = (i == 1) == (map_id == "coast")
+		_map_buttons[i].button_pressed = (i == 0) == (map_id == "city")
 	_reload_world()
 
 func _reload_world() -> void:
