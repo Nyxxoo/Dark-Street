@@ -6,8 +6,10 @@ const SAVE_PATH := "user://dark_street_v8_world_save.cfg"
 enum GameMode { FREE_ROAM, STREET_RACE, HIGHWAY_RACE, DRIFT_CHALLENGE, OFFROAD_CHALLENGE, TIME_TRIAL, CHECKPOINT_CHALLENGE }
 
 var current_mode: GameMode = GameMode.FREE_ROAM
-var selected_vehicle_id: String = "toyota_shas_70"
-var unlocked_vehicles: Array[String] = ["toyota_shas_70"]
+var selected_vehicle_id: String = "bmw_m4_g82"
+## The BMW F22 is the CC-BY showcase car, so it is owned from the start.
+const STARTER_VEHICLES: Array[String] = ["toyota_shas_70", "bmw_m4_g82"]
+var unlocked_vehicles: Array[String] = ["toyota_shas_70", "bmw_m4_g82"]
 var credits: int = 35000
 var best_time_sec: float = -1.0
 var best_drift_score: int = 0
@@ -59,11 +61,12 @@ func load_game() -> void:
 	var cfg = ConfigFile.new()
 	if cfg.load(SAVE_PATH) != OK: return
 	credits = int(cfg.get_value("player", "credits", 35000))
-	selected_vehicle_id = str(cfg.get_value("player", "selected_vehicle_id", "toyota_shas_70"))
+	selected_vehicle_id = str(cfg.get_value("player", "selected_vehicle_id", "bmw_m4_g82"))
 	var unlocked_raw = cfg.get_value("player", "unlocked_vehicles", ["toyota_shas_70"])
 	unlocked_vehicles.clear()
 	for v in unlocked_raw: unlocked_vehicles.append(str(v))
-	if not unlocked_vehicles.has("toyota_shas_70"): unlocked_vehicles.append("toyota_shas_70")
+	for starter in STARTER_VEHICLES:
+		if not unlocked_vehicles.has(starter): unlocked_vehicles.append(starter)
 	best_time_sec = float(cfg.get_value("records", "best_time_sec", -1.0))
 	best_drift_score = int(cfg.get_value("records", "best_drift_score", 0))
 	engine_level = int(cfg.get_value("upgrades", "engine_level", 1))
