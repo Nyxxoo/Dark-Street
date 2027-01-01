@@ -1,37 +1,91 @@
 class_name DuskEnvironment
 extends Node
 
+## Builds the look of the road: sky, sun, ambient light and distance haze.
+##
+## The sky is generated (ProceduralSkyMaterial) instead of using the 4K HDR
+## panorama the project shipped with. A 25 MB HDR sky is heavy on a phone and, with
+## ETC2/ASTC VRAM compression enabled for the mobile renderer, it imported as a
+## broken texture - which is why the game showed a flat colour instead of a sky.
+
 @export var world_environment_path: NodePath
 @export var sun_light_path: NodePath
-@export var hdri_path: String = "res://assets/env/nowhere_road_4k.hdr"
-@export var wet_road: bool = false
 @export var night_mode: bool = false
+@export var wet_road: bool = false
 @export var quality_preset: int = 1
 
 func _ready() -> void:
 	if typeof(GameState) != TYPE_NIL:
-		wet_road = GameState.wet_road; night_mode = GameState.night_mode; quality_preset = GameState.quality_preset
+		wet_road = GameState.wet_road
+		night_mode = GameState.night_mode
+		quality_preset = GameState.quality_preset
 	apply_environment()
 
 func apply_environment() -> void:
-	var env_node = get_node_or_null(world_environment_path) as WorldEnvironment
-	var sun = get_node_or_null(sun_light_path) as DirectionalLight3D
-	if env_node == null: return
-	var env = env_node.environment if env_node.environment != null else Environment.new()
+	var env_node: WorldEnvironment = get_node_or_null(world_environment_path) as WorldEnvironment
+	var sun: DirectionalLight3D = get_node_or_null(sun_light_path) as DirectionalLight3D
+	if env_node == null:
+		return
+	var env: Environment = env_node.environment
+	if env == null:
+		env = Environment.new()
+
+	var sky_mat: ProceduralSkyMaterial = ProceduralSkyMaterial.new()
+	if night_mode:
+		sky_mat.sky_top_color = Color(0.02, 0.03, 0.09)
+		sky_mat.sky_horizon_color = Color(0.10, 0.14, 0.28)
+		sky_mat.sky_curve = 0.20
+		sky_mat.ground_bottom_color = Color(0.02, 0.02, 0.04)
+		sky_mat.ground_horizon_color = Color(0.06, 0.08, 0.14)
+		sky_mat.sun_angle_max = 12.0
+		sky_mat.sun_curve = 0.08
+	else:
+		sky_mat.sky_top_color = Color(0.10, 0.14, 0.32)
+		sky_mat.sky_horizon_color = Color(0.96, 0.52, 0.28)
+		sky_mat.sky_curve = 0.12
+		sky_mat.ground_bottom_color = Color(0.10, 0.08, 0.10)
+		sky_mat.ground_horizon_color = Color(0.42, 0.28, 0.24)
+		sky_mat.sun_angle_max = 22.0
+		sky_mat.sun_curve = 0.10
+	sky_mat.energy_multiplier = 1.0
+
+	var sky: Sky = Sky.new()
+	sky.sky_material = sky_mat
+	sky.radiance_size = Sky.RADIANCE_SIZE_128
+
 	env.background_mode = Environment.BG_SKY
-	var sky = Sky.new()
-	if ResourceLoader.exists(hdri_path):
-		var pano = PanoramaSkyMaterial.new()
-		pano.panorama = ResourceLoader.load(hdri_path)
-		pano.energy_multiplier = 0.28 if night_mode else 0.85
-		sky.sky_material = pano
 	env.sky = sky
-	env.fog_enabled = true
-	env.fog_light_color = Color(0.16, 0.20, 0.30) if night_mode else Color(0.86, 0.48, 0.28)
-	env.fog_density = 0.0022 * (1.35 if wet_road else 1.0)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 1.0
+	env.ambient_light_energy = 1.6 if not night_mode else 0.7
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.05
+	env.tonemap_white = 6.0
+
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	if night_mode:
+		env.fog_light_color = Color(0.10, 0.13, 0.22)
+		env.fog_density = 0.0035
+	else:
+		env.fog_light_color = Color(0.62, 0.44, 0.36)
+		env.fog_density = 0.0022 if not wet_road else 0.0032
+	env.fog_sky_affect = 0.25
+	env.fog_aerial_perspective = 0.0
+	env.fog_height = 0.0
+	env.fog_height_density = 0.0
+
+	# The mobile renderer supports these cheaply; SSAO/SSIL stay off on purpose.
+	env.ssao_enabled = false
+	env.glow_enabled = false
+
 	env_node.environment = env
+
 	if sun != null:
-		sun.rotation_degrees = Vector3(-18.0 if night_mode else -7.5, -35.0, 0.0)
-		sun.light_color = Color(0.45, 0.62, 0.95) if night_mode else Color(1.0, 0.62, 0.34)
-		sun.light_energy = 0.45 if night_mode else 2.6
+		sun.rotation_degrees = Vector3(-15.0 if not night_mode else -20.0, -42.0, 0.0)
+		sun.light_color = Color(1.0, 0.74, 0.50) if not night_mode else Color(0.42, 0.58, 0.95)
+		sun.light_energy = 2.4 if not night_mode else 0.6
+		sun.shadow_enabled = false
+		sun.directional_shadow_max_distance = 120.0
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
