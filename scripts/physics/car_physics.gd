@@ -25,6 +25,12 @@ var pitch_angle: float = 0.0
 var roll_angle: float = 0.0
 var wheel_compression: Dictionary = {"fl": 0.0, "fr": 0.0, "rl": 0.0, "rr": 0.0}
 
+## Size of the visual model (set by CarRig once the model is measured). The body
+## origin sits on the tyre contact plane, so local y = 0 is the road surface.
+var model_size: Vector3 = Vector3(1.95, 1.85, 5.0)
+var wheel_radius: float = 0.37
+var rest_len: float = 0.43
+
 var _current_steer: float = 0.0
 var _prev_compression: Dictionary = {"fl": 0.0, "fr": 0.0, "rl": 0.0, "rr": 0.0}
 var _shift_cooldown: float = 0.0
@@ -33,31 +39,79 @@ var _keys = ["fl", "fr", "rl", "rr"]
 
 func _ready() -> void:
 	if config == null and typeof(VehicleDatabase) != TYPE_NIL:
-		var start_id = GameState.selected_vehicle_id if typeof(GameState) != TYPE_NIL else "toyota_shas_70"
+		var start_id: String = GameState.selected_vehicle_id if typeof(GameState) != TYPE_NIL else "toyota_shas_70"
 		config = VehicleDatabase.get_by_id(start_id)
 	if config == null: config = VehicleConfig.new()
 	if surface == null: surface = SurfaceConfig.new()
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
-	_apply_class_com()
 	mass = config.mass_kg
 	contact_monitor = true; max_contacts_reported = 4
 	body_entered.connect(_on_body_entered)
+	_collect_rays()
+	_update_suspension_geometry()
+	_apply_class_com()
+
+func _collect_rays() -> void:
+	_rays.clear()
 	for p in wheel_ray_paths:
-		var r = get_node_or_null(p) as RayCast3D
+		var r: RayCast3D = get_node_or_null(p) as RayCast3D
 		if r != null: _rays.append(r)
 
+## Called by CarRig with the measured size of the loaded model. Everything the
+## physics needs (collision box, wheel hub height, spring rest length) is derived
+## from it, so each car sits exactly on the road instead of a fixed guess.
+func apply_model_bounds(size: Vector3) -> void:
+	if size.y <= 0.05: return
+	model_size = size
+	wheel_radius = clampf(size.y * 0.20, 0.28, 0.55)
+	if _rays.is_empty(): _collect_rays()
+	var box: CollisionShape3D = get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if box != null:
+		var shape: BoxShape3D = BoxShape3D.new()
+		shape.size = Vector3(size.x * 0.90, size.y * 0.78, size.z * 0.94)
+		box.shape = shape
+		# Bottom of the box rides 0.12 m above the contact plane so the springs,
+		# not the chassis, carry the car.
+		box.position = Vector3(0.0, shape.size.y * 0.5 + 0.12, 0.0)
+	var half_w: float = maxf(0.5, size.x * 0.5 - 0.10)
+	var front_z: float = -size.z * 0.33
+	var rear_z: float = size.z * 0.33
+	var offsets: Array[Vector3] = [
+		Vector3(-half_w, wheel_radius, front_z),
+		Vector3(half_w, wheel_radius, front_z),
+		Vector3(-half_w, wheel_radius, rear_z),
+		Vector3(half_w, wheel_radius, rear_z),
+	]
+	for i in range(mini(_rays.size(), 4)):
+		var ray: RayCast3D = _rays[i]
+		ray.position = offsets[i]
+		ray.target_position = Vector3(0.0, -(wheel_radius + 0.32), 0.0)
+	_update_suspension_geometry()
+	_apply_class_com()
+
+## Rest length is solved so that, at static load, the spring carries the car with
+## the tyres exactly on the ground: the wheel hub sits `wheel_radius` above the
+## contact plane when compression is the static sag.
+func _update_suspension_geometry() -> void:
+	var k: float = maxf(1.0, config.spring_stiffness)
+	var static_load: float = mass * 9.81 * 0.25
+	var sag: float = clampf(static_load / k, 0.04, 0.45)
+	rest_len = clampf(wheel_radius / (1.0 - sag), 0.12, 1.6)
+
 func _apply_class_com() -> void:
+	var h: float = model_size.y * 0.78
 	match config.category:
-		"SUPERCAR": center_of_mass = Vector3(0.0, -0.55, 0.12)
-		"SPORTS_CAR": center_of_mass = Vector3(0.0, -0.45, 0.0)
-		"SUV", "OFFROAD_4X4": center_of_mass = Vector3(0.0, -0.18, -0.05)
-		"PICKUP_TRUCK": center_of_mass = Vector3(0.0, -0.22, 0.25)
-		_: center_of_mass = center_of_mass_offset
+		"SUPERCAR": center_of_mass = Vector3(0.0, h * 0.34, 0.05)
+		"SPORTS_CAR": center_of_mass = Vector3(0.0, h * 0.38, 0.0)
+		"SUV", "OFFROAD_4X4": center_of_mass = Vector3(0.0, h * 0.46, -0.05)
+		"PICKUP_TRUCK": center_of_mass = Vector3(0.0, h * 0.44, 0.10)
+		_: center_of_mass = Vector3(0.0, h * 0.42, 0.0)
 
 func apply_config(new_config: VehicleConfig) -> void:
 	if new_config == null: return
 	config = new_config
 	mass = config.mass_kg
+	_update_suspension_geometry()
 	_apply_class_com()
 
 func shift_up_manual() -> void:
@@ -92,24 +146,29 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	if not (typeof(GameState) != TYPE_NIL and GameState.manual_gear):
 		_update_gearbox(forward_speed, dt)
 
-	var spring_k = config.spring_stiffness * (1.0 + (susp_lvl - 1) * 0.12)
-	var damp_c = config.damping_coeff * (1.0 + (susp_lvl - 1) * 0.08)
-	var rest_len = max(0.15, config.rest_suspension_m)
-	var grounded = 0
+	var spring_k: float = config.spring_stiffness * (1.0 + (susp_lvl - 1) * 0.12)
+	var damp_c: float = config.damping_coeff * (1.0 + (susp_lvl - 1) * 0.08)
+	var rest: float = maxf(0.12, rest_len)
+	var grounded: int = 0
+	var up_speed: float = state.linear_velocity.dot(up)
+	var force_cap: float = mass * 9.81 * 0.85
 
-	for i in range(min(_rays.size(), _keys.size())):
-		var key = _keys[i]
-		var ray = _rays[i]
+	for i in range(mini(_rays.size(), _keys.size())):
+		var key: String = _keys[i]
+		var ray: RayCast3D = _rays[i]
 		ray.force_raycast_update()
-		var comp = 0.0
+		var comp: float = 0.0
 		if ray.is_colliding():
 			grounded += 1
-			var dist = ray.get_collision_point().distance_to(ray.global_position)
-			comp = clamp(1.0 - (dist / rest_len), 0.0, 1.0)
-			var f = max(0.0, comp * spring_k + ((comp - _prev_compression[key]) / dt) * damp_c)
+			var dist: float = ray.get_collision_point().distance_to(ray.global_position)
+			comp = clampf(1.0 - (dist / rest), 0.0, 1.0)
+			# Damper works on the body's speed along the suspension axis, not on the
+			# frame-to-frame change of compression, which explodes on spawn or on a
+			# single dropped frame.
+			var f: float = clampf(comp * spring_k - up_speed * damp_c, 0.0, force_cap)
 			state.apply_force(up * f, ray.global_position - global_position)
 		_prev_compression[key] = comp
-		wheel_compression[key] = lerp(wheel_compression[key], comp, clamp(dt * 18.0, 0.0, 1.0))
+		wheel_compression[key] = lerp(float(wheel_compression[key]), comp, clampf(dt * 18.0, 0.0, 1.0))
 
 	var roll_diff: float = (wheel_compression["fl"] - wheel_compression["fr"]) + (wheel_compression["rl"] - wheel_compression["rr"])
 	state.apply_torque(forward * roll_diff * config.anti_roll_stiffness * 0.25)
