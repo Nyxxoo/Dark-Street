@@ -50,6 +50,10 @@ func _ready() -> void:
 	_collect_rays()
 	_update_suspension_geometry()
 	_apply_class_com()
+	# Spawn guard: the car always starts centred on the road, never out on the
+	# shoulder or on top of the guardrail, whatever the scene or save says.
+	position.x = clampf(position.x, -8.0, 8.0)
+	position.y = maxf(position.y, 0.30 + 0.35)
 
 func _collect_rays() -> void:
 	_rays.clear()

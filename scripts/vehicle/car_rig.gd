@@ -26,6 +26,8 @@ extends Node3D
 var _wheels: Dictionary = {}
 var _wheel_base_y: Dictionary = {}
 var _wheel_spin: float = 0.0
+const FALLBACK_MODEL: String = "res://vehicles/bmw/m4_g82/model/scene.gltf"
+
 var _loaded_model_path: String = ""
 var _model_root: Node3D = null
 
@@ -77,6 +79,12 @@ func _load_model(path: String) -> void:
 	body_holder.add_child(inst)
 	_model_root = inst
 	_loaded_model_path = path
+	var box: AABB = _combined_aabb(inst)
+	# A placeholder shell is a one metre box. Fitting the suspension to it gives a car
+	# that floats above the road and cannot steer, so fall back to the real model.
+	if (box.size.y < 1.1 or box.size.z < 3.0) and path != FALLBACK_MODEL and ResourceLoader.exists(FALLBACK_MODEL):
+		_load_model(FALLBACK_MODEL)
+		return
 	_fit_model(inst)
 
 ## Measures the loaded model and reports its size to the physics body.

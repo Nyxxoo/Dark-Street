@@ -8,8 +8,12 @@ enum GameMode { FREE_ROAM, STREET_RACE, HIGHWAY_RACE, DRIFT_CHALLENGE, OFFROAD_C
 var current_mode: GameMode = GameMode.FREE_ROAM
 var selected_vehicle_id: String = "bmw_m4_g82"
 ## The BMW F22 is the CC-BY showcase car, so it is owned from the start.
-const STARTER_VEHICLES: Array[String] = ["toyota_shas_70", "bmw_m4_g82"]
-var unlocked_vehicles: Array[String] = ["toyota_shas_70", "bmw_m4_g82"]
+## Only cars with a real model may be the driven car: the collision box, wheel hubs
+## and spring rest length are all fitted from the model, so a placeholder box gives
+## a car that floats, does not steer and cannot grip.
+const DEFAULT_VEHICLE_ID: String = "bmw_m4_g82"
+const STARTER_VEHICLES: Array[String] = ["bmw_m4_g82"]
+var unlocked_vehicles: Array[String] = ["bmw_m4_g82"]
 var credits: int = 35000
 var best_time_sec: float = -1.0
 var best_drift_score: int = 0
@@ -67,7 +71,11 @@ func load_game() -> void:
 	var cfg = ConfigFile.new()
 	if cfg.load(SAVE_PATH) != OK: return
 	credits = int(cfg.get_value("player", "credits", 35000))
-	selected_vehicle_id = str(cfg.get_value("player", "selected_vehicle_id", "bmw_m4_g82"))
+	selected_vehicle_id = str(cfg.get_value("player", "selected_vehicle_id", DEFAULT_VEHICLE_ID))
+	# A save written by an older build can name a car that is still only a placeholder.
+	if not is_drivable(selected_vehicle_id):
+		selected_vehicle_id = DEFAULT_VEHICLE_ID
+		save_game()
 	var unlocked_raw = cfg.get_value("player", "unlocked_vehicles", ["toyota_shas_70"])
 	unlocked_vehicles.clear()
 	for v in unlocked_raw: unlocked_vehicles.append(str(v))
@@ -91,7 +99,18 @@ func load_game() -> void:
 	steer_on_right = bool(cfg.get_value("settings", "steer_on_right", false))
 	selected_map = str(cfg.get_value("settings", "selected_map", "desert"))
 
+## True when this car has a real model and can therefore be the car on the road.
+func is_drivable(vehicle_id: String) -> bool:
+	if typeof(VehicleDatabase) == TYPE_NIL:
+		return vehicle_id == DEFAULT_VEHICLE_ID
+	var cfg: VehicleConfig = VehicleDatabase.get_by_id(vehicle_id)
+	if cfg == null or cfg.vehicle_id != vehicle_id:
+		return false
+	return cfg.model_ready
+
 func buy_or_select_vehicle(vehicle_id: String, price: int) -> bool:
+	if not is_drivable(vehicle_id):
+		return false
 	if unlocked_vehicles.has(vehicle_id):
 		selected_vehicle_id = vehicle_id
 		save_game()

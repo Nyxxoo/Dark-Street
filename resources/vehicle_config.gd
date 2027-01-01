@@ -33,6 +33,9 @@ extends Resource
 @export var anti_roll_stiffness: float = 14000.0
 @export var audio_profile_id: String = "toyota_shas"
 @export var model_path: String = "res://vehicles/toyota/land_cruiser_70_shas/model.glb"
+## False while the car is only a placeholder box. Such a car can never be the one
+## the player drives, because the whole suspension is fitted to the model size.
+@export var model_ready: bool = true
 @export var paint_color: Color = Color(0.78, 0.75, 0.68, 1.0)
 
 func sample_torque(rpm_value: float) -> float:

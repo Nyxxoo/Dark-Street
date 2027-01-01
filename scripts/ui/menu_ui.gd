@@ -96,10 +96,16 @@ func _build() -> void:
 	_settings_page.visible = false
 	add_child(_settings_page)
 
+	var center := CenterContainer.new()
+	center.name = "Center"
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_settings_page.add_child(center)
+
 	var panel := PanelContainer.new()
 	panel.name = "Panel"
 	panel.add_theme_stylebox_override("panel", _panel_style(Color(0.04, 0.06, 0.09, 0.97), ACCENT, 18, 2))
-	_settings_page.add_child(panel)
+	center.add_child(panel)
 
 	var stack := VBoxContainer.new()
 	stack.add_theme_constant_override("separation", 12)
@@ -258,28 +264,30 @@ func _layout() -> void:
 	if w <= 1.0 or h <= 1.0:
 		return
 	var portrait: bool = h > w * 1.05
-	var title_size: int = 64 if not portrait else 48
+	var title_size: int = 64 if not portrait else 52
 	_title.add_theme_font_size_override("font_size", title_size)
-	var left: float = maxf(24.0, w * 0.08)
-	var top: float = h * (0.20 if not portrait else 0.16)
+	var left: float = maxf(24.0, w * 0.08) if not portrait else 32.0
+	var top: float = h * 0.20 if not portrait else h * 0.21
 	_title.position = Vector2(left, top)
 	_title.size = Vector2(w - left * 2.0, title_size + 12)
 	_subtitle.position = Vector2(left + 4, top + title_size + 10)
 	_subtitle.size = Vector2(w - left * 2.0, 24)
+	var btn_h: float = 54.0 if not portrait else 64.0
+	var gap: float = 66.0 if not portrait else 80.0
+	var bw: float = minf(260.0, w - left * 2.0) if not portrait else (w - left * 2.0)
 	var by: float = top + title_size + 58
 	for b in _buttons:
 		b.position = Vector2(left, by)
-		b.size = Vector2(minf(260.0, w - left * 2.0), 54)
-		by += 66
+		b.size = Vector2(bw, btn_h)
+		b.custom_minimum_size = Vector2(bw, btn_h)
+		by += gap
 	_credit.position = Vector2(left + 4, h - 40)
 	_credit.size = Vector2(w - left * 2.0, 20)
 
-	var panel: PanelContainer = _settings_page.get_node_or_null("Panel") as PanelContainer
+	var panel: PanelContainer = _settings_page.get_node_or_null("Center/Panel") as PanelContainer
 	if panel != null:
-		var pw: float = minf(w * 0.86, 560.0)
-		var ph: float = minf(h * 0.86, 600.0)
-		panel.position = Vector2((w - pw) * 0.5, (h - ph) * 0.5)
-		panel.size = Vector2(pw, ph)
+		var pw: float = minf(w * 0.90, 560.0) if not portrait else (w - 40.0)
+		panel.custom_minimum_size = Vector2(pw, 0)
 
 # ------------------------------------------------------------------ actions
 

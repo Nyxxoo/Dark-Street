@@ -18,3 +18,4 @@ spring_stiffness = 66000.0
 audio_profile_id = "huracan_v10"
 model_path = "res://vehicles/supercars/huracan_evo/model.glb"
 paint_color = Color(0.82, 0.56, 0.08, 1)
+model_ready = false

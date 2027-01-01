@@ -73,14 +73,25 @@ func _make_materials() -> void:
 # ------------------------------------------------------------------ geometry
 
 func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, uv_scale: float) -> void:
-	var n: Vector3 = (b - a).cross(c - a).normalized()
-	var uvs: Array[Vector2] = [Vector2(a.x, a.z) * uv_scale, Vector2(b.x, b.z) * uv_scale, Vector2(c.x, c.z) * uv_scale, Vector2(d.x, d.z) * uv_scale]
-	var pts: Array[Vector3] = [a, c, b, a, d, c]
-	var idx: Array[int] = [0, 1, 2, 0, 2, 3]
-	for i in idx:
-		st.set_normal(n)
-		st.set_uv(uvs[i])
-		st.add_vertex(pts[i])
+	# Two triangles that together cover the whole quad. They used to be emitted with
+	# a broken vertex order, so only one of the two was ever drawn: that is what left
+	# triangular holes in the ground and in the road, and the sky showing through them.
+	var n: Vector3 = (b - a).cross(d - a).normalized()
+	var uv_a: Vector2 = Vector2(a.x, a.z) * uv_scale
+	var uv_b: Vector2 = Vector2(b.x, b.z) * uv_scale
+	var uv_c: Vector2 = Vector2(c.x, c.z) * uv_scale
+	var uv_d: Vector2 = Vector2(d.x, d.z) * uv_scale
+	_add_vert(st, a, n, uv_a)
+	_add_vert(st, c, n, uv_c)
+	_add_vert(st, b, n, uv_b)
+	_add_vert(st, a, n, uv_a)
+	_add_vert(st, d, n, uv_d)
+	_add_vert(st, c, n, uv_c)
+
+func _add_vert(st: SurfaceTool, p: Vector3, n: Vector3, uv: Vector2) -> void:
+	st.set_normal(n)
+	st.set_uv(uv)
+	st.add_vertex(p)
 
 func _box(st: SurfaceTool, center: Vector3, size: Vector3) -> void:
 	var h: Vector3 = size * 0.5
@@ -126,10 +137,20 @@ func _build_ground(mesh: ArrayMesh) -> void:
 	# Emitted as a grid of 20 m tiles: one giant quad loses the depth test against
 	# the road in the compatibility renderer and the sand bleeds over the asphalt.
 	var y: float = road_height - 0.14
+	# Sand is built as two side strips that stop outside the shoulder. Nothing is
+	# emitted under the asphalt, so no sand can ever show through the road surface
+	# no matter how the depth buffer behaves on the phone GPU.
+	var inner: float = road_width * 0.5 + 3.6
 	var x: float = -200.0
+	while x < -inner:
+		var x2: float = minf(x + 20.0, -inner)
+		_quad(st, Vector3(x, y, hl), Vector3(x2, y, hl), Vector3(x2, y, -hl), Vector3(x, y, -hl), 0.05)
+		x = x2
+	x = inner
 	while x < 200.0:
-		_quad(st, Vector3(x, y, hl), Vector3(x + 20.0, y, hl), Vector3(x + 20.0, y, -hl), Vector3(x, y, -hl), 0.05)
-		x += 20.0
+		var x2: float = minf(x + 20.0, 200.0)
+		_quad(st, Vector3(x, y, hl), Vector3(x2, y, hl), Vector3(x2, y, -hl), Vector3(x, y, -hl), 0.05)
+		x = x2
 	_quad(st, Vector3(-road_width * 0.5 - 4.0, road_height - 0.04, hl), Vector3(-road_width * 0.5, road_height - 0.04, hl), Vector3(-road_width * 0.5, road_height - 0.02, -hl), Vector3(-road_width * 0.5 - 4.0, road_height - 0.02, -hl), 0.3)
 	_quad(st, Vector3(road_width * 0.5, road_height - 0.04, hl), Vector3(road_width * 0.5 + 4.0, road_height - 0.04, hl), Vector3(road_width * 0.5 + 4.0, road_height - 0.02, -hl), Vector3(road_width * 0.5, road_height - 0.02, -hl), 0.3)
 	st.set_material(_sand)

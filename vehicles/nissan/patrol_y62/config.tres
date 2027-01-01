@@ -18,3 +18,4 @@ spring_stiffness = 42000.0
 audio_profile_id = "nissan_patrol"
 model_path = "res://vehicles/nissan/patrol_y62/model.glb"
 paint_color = Color(0.86, 0.86, 0.88, 1)
+model_ready = false

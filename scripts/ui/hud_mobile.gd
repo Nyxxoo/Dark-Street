@@ -304,7 +304,7 @@ func _make_card(cfg: VehicleConfig, selected_id: String) -> Button:
 	var affordable: bool = owned or credits >= cfg.price_credits
 
 	var card := Button.new()
-	card.custom_minimum_size = Vector2(206, 152) if _landscape else Vector2(0, 92)
+	card.custom_minimum_size = Vector2(206, 168) if _landscape else Vector2(0, 108)
 	card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if _landscape else Control.SIZE_EXPAND_FILL
 	var border: Color = ACCENT if is_selected else Color(0.16, 0.22, 0.28, 0.9)
 	var bg: Color = Color(0.07, 0.12, 0.16, 0.98) if is_selected else Color(0.05, 0.07, 0.09, 0.96)
@@ -313,6 +313,11 @@ func _make_card(cfg: VehicleConfig, selected_id: String) -> Button:
 	card.add_theme_stylebox_override("pressed", _panel_style(Color(0.12, 0.20, 0.25, 1.0), ACCENT, 14, 2))
 	if not affordable:
 		card.modulate = Color(1, 1, 1, 0.55)
+	if not cfg.model_ready:
+		# No model yet: the car would drive as an untextured box with the wrong
+		# suspension, so it cannot be picked.
+		card.disabled = true
+		card.modulate = Color(1, 1, 1, 0.40)
 	card.pressed.connect(func() -> void: select_vehicle(cfg.vehicle_id))
 
 	var pad := MarginContainer.new()
@@ -356,7 +361,10 @@ func _make_card(cfg: VehicleConfig, selected_id: String) -> Button:
 	box.add_child(spacer)
 
 	var state := Label.new()
-	if is_selected:
+	if not cfg.model_ready:
+		state.text = "MODEL COMING SOON"
+		state.add_theme_color_override("font_color", TEXT_DIM)
+	elif is_selected:
 		state.text = "DRIVING"
 		state.add_theme_color_override("font_color", ACCENT)
 	elif owned:
