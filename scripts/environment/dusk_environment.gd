@@ -128,17 +128,24 @@ func _build_sky_dome() -> void:
 		return
 	var dome := MeshInstance3D.new()
 	dome.name = "SkyDome"
+	dome.set_script(load("res://scripts/environment/sky_dome.gd"))
+	# Small enough to stay inside the far plane on every preset; it follows the
+	# camera, so the size never shows.
 	var sphere := SphereMesh.new()
-	sphere.radius = 480.0
-	sphere.height = 960.0
+	sphere.radius = 110.0
+	sphere.height = 220.0
 	sphere.radial_segments = 24
 	sphere.rings = 12
 	dome.mesh = sphere
+	# On a sphere v = 0 is straight up and v = 0.5 is the horizon, so the city glow
+	# has to sit just above 0.5 or the whole visible sky reads as black.
 	var grad := Gradient.new()
-	grad.set_color(0, Color(0.008, 0.010, 0.024))
-	grad.set_color(1, Color(0.090, 0.086, 0.105))
-	grad.add_point(0.52, Color(0.020, 0.026, 0.052))
-	grad.add_point(0.62, Color(0.070, 0.070, 0.098))
+	grad.set_color(0, Color(0.052, 0.062, 0.115))
+	grad.set_color(1, Color(0.020, 0.020, 0.026))
+	grad.add_point(0.28, Color(0.070, 0.080, 0.130))
+	grad.add_point(0.42, Color(0.125, 0.120, 0.150))
+	grad.add_point(0.495, Color(0.225, 0.185, 0.165))
+	grad.add_point(0.54, Color(0.070, 0.066, 0.076))
 	var tex := GradientTexture2D.new()
 	tex.gradient = grad
 	tex.fill_from = Vector2(0.5, 0.0)
@@ -150,6 +157,9 @@ func _build_sky_dome() -> void:
 	mat.albedo_texture = tex
 	mat.cull_mode = BaseMaterial3D.CULL_FRONT
 	mat.disable_receive_shadows = true
+	# Fog over the dome would wash the gradient into a flat colour, which is exactly
+	# what made the sky look plain on LOW.
+	mat.disable_fog = true
 	dome.material_override = mat
 	dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(dome)

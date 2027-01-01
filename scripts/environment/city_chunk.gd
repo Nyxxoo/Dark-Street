@@ -31,6 +31,8 @@ var _glow: StandardMaterial3D
 var _shopfront: StandardMaterial3D
 var _awning: StandardMaterial3D
 var _pool: StandardMaterial3D
+var _roof: StandardMaterial3D
+var _sign_frame: StandardMaterial3D
 var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
@@ -130,7 +132,7 @@ func _make_materials() -> void:
 	_tree.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
 	_metal = StandardMaterial3D.new()
-	_metal.albedo_color = Color(0.18, 0.19, 0.21)
+	_metal.albedo_color = Color(0.055, 0.058, 0.068)
 	_metal.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
 	_sign_a = _sign_material(Color(0.10, 0.55, 0.95))
@@ -141,6 +143,12 @@ func _make_materials() -> void:
 	_awning.albedo_color = Color(0.055, 0.045, 0.048)
 	_awning.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_pool = _make_pool_material()
+	_roof = StandardMaterial3D.new()
+	_roof.albedo_color = Color(0.045, 0.048, 0.058)
+	_roof.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_sign_frame = StandardMaterial3D.new()
+	_sign_frame.albedo_color = Color(0.035, 0.036, 0.042)
+	_sign_frame.roughness = 0.7
 
 	_glow = StandardMaterial3D.new()
 	_glow.albedo_color = Color(0.62, 0.60, 0.55, 0.45)
@@ -162,7 +170,7 @@ func _make_shop_material() -> StandardMaterial3D:
 	m.vertex_color_use_as_albedo = true
 	m.emission_enabled = true
 	m.emission = Color(1, 1, 1)
-	m.emission_energy_multiplier = 0.26
+	m.emission_energy_multiplier = 0.12
 	m.albedo_color = Color(1, 1, 1)
 	return m
 
@@ -414,6 +422,8 @@ func _build_buildings(mesh: ArrayMesh) -> void:
 	shops.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var awnings := SurfaceTool.new()
 	awnings.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var roofs := SurfaceTool.new()
+	roofs.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# One side street per chunk, so the frontage has a corner instead of running on
 	# forever. The road strip that crosses the sidewalk is built with the props.
 	var alley_z: float = hl * 0.15
@@ -437,10 +447,10 @@ func _build_buildings(mesh: ArrayMesh) -> void:
 			var back: float = front + side * depth
 			_wall(st, Vector3(front, 0.0, z), Vector3(front, 0.0, z1), height, u)
 			_wall(st, Vector3(back, 0.0, z1), Vector3(back, 0.0, z), height, u + 3.0)
-			_quad(st, Vector3(minf(front, back), height, z), Vector3(maxf(front, back), height, z), Vector3(maxf(front, back), height, z1), Vector3(minf(front, back), height, z1), 0.12)
+			_quad(roofs, Vector3(minf(front, back), height, z), Vector3(maxf(front, back), height, z), Vector3(maxf(front, back), height, z1), Vector3(minf(front, back), height, z1), 0.12)
 			_wall(st, Vector3(back, 0.0, z), Vector3(front, 0.0, z), height, u)
 			_wall(st, Vector3(front, 0.0, z1), Vector3(back, 0.0, z1), height, u)
-			_box(st, Vector3((front + back) * 0.5, height + 0.25, (z + z1) * 0.5), Vector3(depth + 0.4, 0.5, width + 0.4))
+			_box(roofs, Vector3((front + back) * 0.5, height + 0.25, (z + z1) * 0.5), Vector3(depth + 0.4, 0.5, width + 0.4))
 			# Ground-floor shopfront: a lit window band with a dark frame, plus an awning.
 			var fw: float = absf(z - z1)
 			if fw > 3.0:
@@ -462,10 +472,10 @@ func _build_buildings(mesh: ArrayMesh) -> void:
 				_add_c(shops, d, n, Vector2(0, 1), shop_tint)
 				_add_c(shops, c, n, Vector2(1, 1), shop_tint)
 				# Awning over the shopfront.
-				var aw: float = 1.5
+				var aw: float = 1.0
 				var ax0: float = sx
 				var ax1: float = sx - side * aw
-				_box(awnings, Vector3((ax0 + ax1) * 0.5, 3.45, cz), Vector3(aw, 0.14, panel_w + 0.9))
+				_box(awnings, Vector3((ax0 + ax1) * 0.5, 2.95, cz), Vector3(aw, 0.08, panel_w + 0.6))
 			u += width + 6.0
 			z = z1 - 0.08
 	# Distant skyline silhouette, two rows, no windows lit on the far one.
@@ -476,13 +486,15 @@ func _build_buildings(mesh: ArrayMesh) -> void:
 			var h: float = _rng.randf_range(30.0, 78.0)
 			var d: float = _rng.randf_range(14.0, 30.0)
 			var x: float = side * _rng.randf_range(46.0, 78.0)
-			_box(st, Vector3(x, h * 0.5, z2 - w * 0.5), Vector3(d, h, w))
+			_box(roofs, Vector3(x, h * 0.5, z2 - w * 0.5), Vector3(d, h, w))
 			z2 -= w + _rng.randf_range(4.0, 14.0)
 	st.set_material(_building)
 	st.commit(mesh)
 	shops.set_material(_shopfront)
 	shops.commit(mesh)
-	awnings.set_material(_metal)
+	roofs.set_material(_roof)
+	roofs.commit(mesh)
+	awnings.set_material(_awning)
 	awnings.commit(mesh)
 
 func _build_furniture(mesh: ArrayMesh) -> void:
@@ -550,14 +562,17 @@ func _build_furniture(mesh: ArrayMesh) -> void:
 			var mat: StandardMaterial3D = signs[i]
 			var st4 := SurfaceTool.new()
 			st4.begin(Mesh.PRIMITIVE_TRIANGLES)
+			var sframes := SurfaceTool.new()
+			sframes.begin(Mesh.PRIMITIVE_TRIANGLES)
 			var sz: float = hl - 7.0 - float(i) * 12.0
 			var sx: float = side * (_half_road + sidewalk_width + 0.15)
 			var h0: float = _rng.randf_range(5.5, 11.0)
 			var w: float = _rng.randf_range(2.2, 3.6)
 			var hh: float = _rng.randf_range(1.2, 2.0)
 			var n: Vector3 = Vector3(-side, 0.0, 0.0)
-			# A dark backing box so the sign is mounted on the facade, not floating.
-			_box(st4, Vector3(sx + side * 0.16, h0 + hh * 0.5, sz), Vector3(0.3, hh + 0.5, w + 0.5))
+			# A dark backing box with real depth, standing proud of the facade so the
+			# sign has a silhouette against the wall instead of sitting in its plane.
+			_box(sframes, Vector3(sx + side * 0.22, h0 + hh * 0.5, sz), Vector3(0.44, hh + 0.7, w + 0.7))
 			# Three neon bars with gaps between them, not one flat rectangle.
 			var bars: int = 3
 			var gap: float = hh * 0.18
@@ -579,6 +594,8 @@ func _build_furniture(mesh: ArrayMesh) -> void:
 				_add(st4, c, n, Vector2(1, 1))
 			st4.set_material(mat)
 			st4.commit(mesh)
+			sframes.set_material(_sign_frame)
+			sframes.commit(mesh)
 			# Soft halo in front of the sign, only where the quality can afford it.
 			if _quality_level() > 0:
 				var st5 := SurfaceTool.new()
@@ -612,9 +629,12 @@ func _build_furniture(mesh: ArrayMesh) -> void:
 				st5.commit(mesh)
 
 func _shop_colour() -> Color:
+	# Some shops lit warm, some cool, some dim, some shut: a row of identical white
+	# panels was what made the street look wrong.
 	var palette: Array = [
-		Color(1.0, 0.90, 0.72), Color(0.86, 0.92, 1.0), Color(1.0, 0.86, 0.88),
-		Color(0.90, 1.0, 0.92), Color(1.0, 0.92, 0.80)
+		Color(0.62, 0.50, 0.34), Color(0.40, 0.48, 0.60), Color(0.55, 0.42, 0.40),
+		Color(0.34, 0.46, 0.38), Color(0.68, 0.56, 0.38), Color(0.10, 0.11, 0.13),
+		Color(0.14, 0.15, 0.18)
 	]
 	return palette[_rng.randi() % palette.size()]
 
