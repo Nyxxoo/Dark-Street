@@ -76,9 +76,18 @@ func _load_model(path: String) -> void:
 	var inst: Node3D = packed.instantiate() as Node3D
 	if inst == null:
 		return
+	var cfg2: VehicleConfig = car.config if car != null else null
+	if cfg2 != null:
+		inst.scale = Vector3.ONE * cfg2.model_scale
 	body_holder.add_child(inst)
+	if cfg2 != null and not cfg2.model_rotation_degrees.is_zero_approx():
+		inst.rotation_degrees = cfg2.model_rotation_degrees
 	_model_root = inst
 	_loaded_model_path = path
+	if cfg2 != null and cfg2.tint_model:
+		_tint_model(inst, cfg2.paint_color)
+	if OS.get_environment("DS_CULL_OFF") == "1":
+		_set_culling(inst, false)
 	var box: AABB = _combined_aabb(inst)
 	# A placeholder shell is a one metre box. Fitting the suspension to it gives a car
 	# that floats above the road and cannot steer, so fall back to the real model.
@@ -86,6 +95,55 @@ func _load_model(path: String) -> void:
 		_load_model(FALLBACK_MODEL)
 		return
 	_fit_model(inst)
+
+## Multiplies a colour over every surface of a low-poly body, so the garage cars read
+## as different vehicles instead of four copies of the same blue.
+func _tint_model(root: Node3D, tint: Color) -> void:
+	var stack: Array[Node] = [root]
+	while stack.size() > 0:
+		var n: Node = stack.pop_back()
+		if n is MeshInstance3D:
+			var mi: MeshInstance3D = n as MeshInstance3D
+			var count: int = mi.get_surface_override_material_count()
+			if count == 0 and mi.mesh != null:
+				count = mi.mesh.get_surface_count()
+			for i in range(count):
+				var m: Material = mi.get_surface_override_material(i)
+				if m == null and mi.mesh != null:
+					m = mi.mesh.surface_get_material(i)
+				if m is StandardMaterial3D:
+					var dup: StandardMaterial3D = (m as StandardMaterial3D).duplicate() as StandardMaterial3D
+					# These bodies carry a single flat texture, so the paint replaces it
+					# rather than multiplying it (a blue texture times a tint stays blue).
+					dup.albedo_texture = null
+					dup.albedo_color = tint
+					dup.roughness = 0.45
+					dup.metallic = 0.25
+					mi.set_surface_override_material(i, dup)
+		for c in n.get_children():
+			stack.append(c)
+
+## Diagnostic switch: turns face culling off on every surface of a model, to tell a
+## flipped-winding problem apart from a missing mesh.
+func _set_culling(root: Node3D, on: bool) -> void:
+	var stack: Array[Node] = [root]
+	while stack.size() > 0:
+		var n: Node = stack.pop_back()
+		if n is MeshInstance3D:
+			var mi: MeshInstance3D = n as MeshInstance3D
+			var count: int = mi.get_surface_override_material_count()
+			if count == 0 and mi.mesh != null:
+				count = mi.mesh.get_surface_count()
+			for i in range(count):
+				var m: Material = mi.get_surface_override_material(i)
+				if m == null and mi.mesh != null:
+					m = mi.mesh.surface_get_material(i)
+				if m is StandardMaterial3D:
+					var dup: StandardMaterial3D = (m as StandardMaterial3D).duplicate() as StandardMaterial3D
+					dup.cull_mode = BaseMaterial3D.CULL_BACK if on else BaseMaterial3D.CULL_DISABLED
+					mi.set_surface_override_material(i, dup)
+		for c in n.get_children():
+			stack.append(c)
 
 ## Measures the loaded model and reports its size to the physics body.
 func _fit_model(root: Node3D) -> void:

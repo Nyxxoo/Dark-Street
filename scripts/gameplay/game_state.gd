@@ -73,9 +73,10 @@ func load_game() -> void:
 	credits = int(cfg.get_value("player", "credits", 35000))
 	selected_vehicle_id = str(cfg.get_value("player", "selected_vehicle_id", DEFAULT_VEHICLE_ID))
 	# A save written by an older build can name a car that is still only a placeholder.
-	if not is_drivable(selected_vehicle_id):
-		selected_vehicle_id = DEFAULT_VEHICLE_ID
-		save_game()
+	# The vehicle database is a separate autoload and may not have loaded yet while this
+	# runs, so the check is deferred: doing it here silently threw away a good saved car
+	# on every launch and always came back to the BMW.
+	_validate_saved_vehicle.call_deferred()
 	var unlocked_raw = cfg.get_value("player", "unlocked_vehicles", ["toyota_shas_70"])
 	unlocked_vehicles.clear()
 	for v in unlocked_raw: unlocked_vehicles.append(str(v))
@@ -100,6 +101,13 @@ func load_game() -> void:
 	selected_map = str(cfg.get_value("settings", "selected_map", "city"))
 	if selected_map != "city" and selected_map != "desert":
 		selected_map = "city"
+
+func _validate_saved_vehicle() -> void:
+	if typeof(VehicleDatabase) == TYPE_NIL:
+		return
+	if not is_drivable(selected_vehicle_id):
+		selected_vehicle_id = DEFAULT_VEHICLE_ID
+		save_game()
 
 ## True when this car has a real model and can therefore be the car on the road.
 func is_drivable(vehicle_id: String) -> bool:
