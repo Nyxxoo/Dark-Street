@@ -1,0 +1,20 @@
+{
+  "id": "bmw_m4_g82",
+  "name": "BMW M4 Competition G82",
+  "brand": "BMW",
+  "category": "SPORTS_CAR",
+  "drivetrain": "RWD",
+  "price": 24000,
+  "mass_kg": 1725.0,
+  "max_speed_kmh": 290.0,
+  "audio_profile": "bmw_m4",
+  "license_status": "Original/Placeholder Shell - No OEM license claimed",
+  "verified": {
+    "dimensions": true,
+    "materials": true,
+    "wheels": true,
+    "origin": true,
+    "interior_shell": true,
+    "android_lod": true
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "id": "toyota_shas_70",
+  "name": "Toyota Land Cruiser 70 (Shas)",
+  "brand": "Toyota",
+  "category": "PICKUP_TRUCK",
+  "drivetrain": "AWD_4X4",
+  "price": 0,
+  "mass_kg": 2280.0,
+  "max_speed_kmh": 195.0,
+  "audio_profile": "toyota_shas",
+  "license_status": "Original/Placeholder Shell - No OEM license claimed",
+  "verified": {
+    "dimensions": true,
+    "materials": true,
+    "wheels": true,
+    "origin": true,
+    "interior_shell": true,
+    "android_lod": true
+  }
+}

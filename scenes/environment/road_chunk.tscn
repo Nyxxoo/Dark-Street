@@ -1,0 +1,24 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/roads/highway-straight-section.glb" id="1_highway"]
+[ext_resource type="Material" path="res://materials/desert_sand.tres" id="2_sand"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_road"]
+size = Vector3(24, 0.6, 25)
+
+[sub_resource type="BoxMesh" id="BoxMesh_sand"]
+size = Vector3(320, 1.0, 25)
+
+[node name="RoadChunk" type="Node3D"]
+
+[node name="RoadBody" type="StaticBody3D" parent="."]
+
+[node name="RoadCollision" type="CollisionShape3D" parent="RoadBody"]
+shape = SubResource("BoxShape3D_road")
+
+[node name="HighwayStraight" parent="RoadBody" instance=ExtResource("1_highway")]
+
+[node name="DesertTerrain" type="MeshInstance3D" parent="."]
+position = Vector3(0, -1.2, 0)
+mesh = SubResource("BoxMesh_sand")
+material_override = ExtResource("2_sand")

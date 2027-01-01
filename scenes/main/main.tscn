@@ -1,0 +1,204 @@
+[gd_scene load_steps=16 format=3]
+[ext_resource type="Script" path="res://scripts/environment/dusk_environment.gd" id="1_env"]
+[ext_resource type="Script" path="res://scripts/environment/road_chunk_manager.gd" id="2_road"]
+[ext_resource type="Script" path="res://scripts/physics/car_physics.gd" id="3_car"]
+[ext_resource type="Script" path="res://scripts/vehicle/car_rig.gd" id="4_rig"]
+[ext_resource type="Script" path="res://scripts/vehicle/car_camera.gd" id="5_cam"]
+[ext_resource type="Script" path="res://scripts/ui/hud_mobile.gd" id="6_hud"]
+[ext_resource type="Script" path="res://scripts/audio/audio_engine.gd" id="7_aud"]
+[ext_resource type="PackedScene" path="res://scenes/environment/road_chunk.tscn" id="8_chunk"]
+[ext_resource type="Material" path="res://materials/car_paint.tres" id="9_paint"]
+[ext_resource type="AudioStream" path="res://assets/audio/profiles/toyota_shas_idle.wav" id="10_idle"]
+[ext_resource type="AudioStream" path="res://assets/audio/profiles/toyota_shas_loop.wav" id="11_loop"]
+[ext_resource type="AudioStream" path="res://assets/audio/tire_screech.wav" id="12_tire"]
+[ext_resource type="AudioStream" path="res://assets/audio/road_noise.wav" id="13_road"]
+[ext_resource type="AudioStream" path="res://assets/audio/wind_noise.wav" id="14_wind"]
+[ext_resource type="AudioStream" path="res://assets/audio/impact.wav" id="15_imp"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_car"]
+size = Vector3(2.0, 1.55, 4.55)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_wheel"]
+top_radius = 0.38
+bottom_radius = 0.38
+height = 0.28
+
+[sub_resource type="TorusMesh" id="TorusMesh_wheel"]
+inner_radius = 0.14
+outer_radius = 0.18
+
+[node name="Main" type="Node3D"]
+[node name="DuskEnvironment" type="Node" parent="."]
+script = ExtResource("1_env")
+world_environment_path = NodePath("../WorldEnvironment")
+sun_light_path = NodePath("../DirectionalLight3D")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.819152, -0.074848, 0.568627, 0, 0.991445, 0.130526, -0.573576, -0.106914, 0.812145, 0, 24, 0)
+shadow_enabled = true
+
+[node name="RoadChunkManager" type="Node3D" parent="."]
+script = ExtResource("2_road")
+car_path = NodePath("../CarPhysics")
+
+[node name="Chunk0" parent="RoadChunkManager" instance=ExtResource("8_chunk")]
+[node name="Chunk1" parent="RoadChunkManager" instance=ExtResource("8_chunk")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -25)
+
+[node name="AudioEngine" type="Node" parent="."]
+script = ExtResource("7_aud")
+car_path = NodePath("../CarPhysics")
+idle_player_path = NodePath("IdlePlayer")
+engine_player_path = NodePath("EnginePlayer")
+tire_player_path = NodePath("TirePlayer")
+road_player_path = NodePath("RoadPlayer")
+wind_player_path = NodePath("WindPlayer")
+impact_player_path = NodePath("ImpactPlayer")
+
+[node name="IdlePlayer" type="AudioStreamPlayer" parent="AudioEngine"]
+stream = ExtResource("10_idle")
+[node name="EnginePlayer" type="AudioStreamPlayer" parent="AudioEngine"]
+stream = ExtResource("11_loop")
+[node name="TirePlayer" type="AudioStreamPlayer" parent="AudioEngine"]
+stream = ExtResource("12_tire")
+[node name="RoadPlayer" type="AudioStreamPlayer" parent="AudioEngine"]
+stream = ExtResource("13_road")
+[node name="WindPlayer" type="AudioStreamPlayer" parent="AudioEngine"]
+stream = ExtResource("14_wind")
+[node name="ImpactPlayer" type="AudioStreamPlayer" parent="AudioEngine"]
+stream = ExtResource("15_imp")
+
+[node name="CarPhysics" type="RigidBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
+script = ExtResource("3_car")
+wheel_ray_paths = Array[NodePath]([NodePath("RayFL"), NodePath("RayFR"), NodePath("RayRL"), NodePath("RayRR")])
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CarPhysics"]
+shape = SubResource("BoxShape3D_car")
+
+[node name="RayFL" type="RayCast3D" parent="CarPhysics"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.92, 0.25, -1.38)
+target_position = Vector3(0, -1.2, 0)
+[node name="RayFR" type="RayCast3D" parent="CarPhysics"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.92, 0.25, -1.38)
+target_position = Vector3(0, -1.2, 0)
+[node name="RayRL" type="RayCast3D" parent="CarPhysics"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.92, 0.25, 1.38)
+target_position = Vector3(0, -1.2, 0)
+[node name="RayRR" type="RayCast3D" parent="CarPhysics"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.92, 0.25, 1.38)
+target_position = Vector3(0, -1.2, 0)
+
+[node name="CarRig" type="Node3D" parent="CarPhysics"]
+script = ExtResource("4_rig")
+car_path = NodePath("..")
+steering_wheel_path = NodePath("CockpitSteeringWheel")
+paint_material = ExtResource("9_paint")
+
+[node name="BodyHolder" type="Node3D" parent="CarPhysics/CarRig"]
+[node name="CockpitSteeringWheel" type="MeshInstance3D" parent="CarPhysics/CarRig"]
+transform = Transform3D(1, 0, 0, 0, 0.92, -0.39, 0, 0.39, 0.92, -0.36, 0.28, -0.35)
+mesh = SubResource("TorusMesh_wheel")
+visible = false
+
+[node name="wheel_fl" type="MeshInstance3D" parent="CarPhysics/CarRig"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.98, -0.38, -1.38)
+mesh = SubResource("CylinderMesh_wheel")
+visible = false
+
+[node name="wheel_fr" type="MeshInstance3D" parent="CarPhysics/CarRig"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.98, -0.38, -1.38)
+mesh = SubResource("CylinderMesh_wheel")
+visible = false
+
+[node name="wheel_rl" type="MeshInstance3D" parent="CarPhysics/CarRig"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.98, -0.38, 1.38)
+mesh = SubResource("CylinderMesh_wheel")
+visible = false
+
+[node name="wheel_rr" type="MeshInstance3D" parent="CarPhysics/CarRig"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.98, -0.38, 1.38)
+mesh = SubResource("CylinderMesh_wheel")
+visible = false
+
+[node name="CarCamera" type="Camera3D" parent="."]
+current = true
+script = ExtResource("5_cam")
+target_path = NodePath("../CarPhysics")
+
+[node name="HudMobile" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("6_hud")
+car_path = NodePath("../CarPhysics")
+camera_path = NodePath("../CarCamera")
+garage_panel_path = NodePath("GaragePanel")
+
+[node name="TopLeft" type="VBoxContainer" parent="HudMobile"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 20.0
+[node name="SpeedLabel" type="Label" parent="HudMobile/TopLeft"]
+layout_mode = 2
+text = "0 كم/س | G1"
+[node name="InfoLabel" type="Label" parent="HudMobile/TopLeft"]
+layout_mode = 2
+text = "Toyota | Shas | PICKUP_TRUCK"
+
+[node name="GarageBtn" type="Button" parent="HudMobile"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -140.0
+offset_top = 20.0
+offset_right = -20.0
+offset_bottom = 64.0
+text = "GARAGE"
+
+[node name="GaragePanel" type="PanelContainer" parent="HudMobile"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -240.0
+offset_top = -170.0
+offset_right = 240.0
+offset_bottom = 170.0
+[node name="VBox" type="VBoxContainer" parent="HudMobile/GaragePanel"]
+layout_mode = 2
+[node name="CreditsLabel" type="Label" parent="HudMobile/GaragePanel/VBox"]
+layout_mode = 2
+text = "CR:35000"
+[node name="BtnShas" type="Button" parent="HudMobile/GaragePanel/VBox"]
+layout_mode = 2
+text = "Toyota Shas (FREE)"
+[node name="BtnM4" type="Button" parent="HudMobile/GaragePanel/VBox"]
+layout_mode = 2
+text = "BMW M4 G82 (24000)"
+[node name="BtnG63" type="Button" parent="HudMobile/GaragePanel/VBox"]
+layout_mode = 2
+text = "Mercedes G63 (32000)"
+[node name="BtnPatrol" type="Button" parent="HudMobile/GaragePanel/VBox"]
+layout_mode = 2
+text = "Nissan Patrol Y62 (21000)"
+[node name="BtnHuracan" type="Button" parent="HudMobile/GaragePanel/VBox"]
+layout_mode = 2
+text = "Huracan EVO Spec (55000)"
+[node name="BtnPaint" type="Button" parent="HudMobile/GaragePanel/VBox"]
+layout_mode = 2
+text = "CYCLE PAINT"
+
+[connection signal="pressed" from="HudMobile/GarageBtn" to="HudMobile" method="toggle_garage"]
+[connection signal="pressed" from="HudMobile/GaragePanel/VBox/BtnShas" to="HudMobile" method="select_vehicle" binds= ["toyota_shas_70"]]
+[connection signal="pressed" from="HudMobile/GaragePanel/VBox/BtnM4" to="HudMobile" method="select_vehicle" binds= ["bmw_m4_g82"]]
+[connection signal="pressed" from="HudMobile/GaragePanel/VBox/BtnG63" to="HudMobile" method="select_vehicle" binds= ["mercedes_g63"]]
+[connection signal="pressed" from="HudMobile/GaragePanel/VBox/BtnPatrol" to="HudMobile" method="select_vehicle" binds= ["nissan_patrol_y62"]]
+[connection signal="pressed" from="HudMobile/GaragePanel/VBox/BtnHuracan" to="HudMobile" method="select_vehicle" binds= ["lamborghini_huracan"]]
+[connection signal="pressed" from="HudMobile/GaragePanel/VBox/BtnPaint" to="HudMobile" method="cycle_paint"]

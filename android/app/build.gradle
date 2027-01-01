@@ -1,0 +1,32 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.darkstreet.v8.worldcars'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.darkstreet.v8.worldcars'
+        minSdk 24
+        targetSdk 34
+        versionCode 10
+        versionName '10.0'
+    }
+
+    buildTypes {
+        debug { debuggable true }
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+// Godot's Android engine library (godot-lib.aar) must be generated/provided by
+// the matching Godot 4.3 Android build template before this standalone Gradle
+// wrapper can produce an APK. The authoritative game export remains Godot's
+// Android preset in export_presets.cfg.
+dependencies {
+    implementation fileTree(dir: 'libs', include: ['*.aar', '*.jar'])
+}

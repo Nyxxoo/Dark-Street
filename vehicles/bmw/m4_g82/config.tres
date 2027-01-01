@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+[ext_resource type="Script" path="res://resources/vehicle_config.gd" id="1_cfg"]
+[resource]
+script = ExtResource("1_cfg")
+vehicle_id = "bmw_m4_g82"
+vehicle_name = "BMW M4 Competition G82"
+brand = "BMW"
+category = "SPORTS_CAR"
+drivetrain = "RWD"
+awd_front_bias = 0.0
+price_credits = 24000
+mass_kg = 1725.0
+max_speed_kmh = 290.0
+peak_torque_nm = 650.0
+lateral_grip = 9.8
+rest_suspension_m = 0.3
+spring_stiffness = 56000.0
+audio_profile_id = "bmw_m4"
+model_path = "res://vehicles/bmw/m4_g82/model/scene.gltf"
+paint_color = Color(0.14, 0.24, 0.42, 1)

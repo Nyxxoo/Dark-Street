@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+[ext_resource type="Script" path="res://resources/vehicle_config.gd" id="1_cfg"]
+[resource]
+script = ExtResource("1_cfg")
+vehicle_id = "toyota_shas_70"
+vehicle_name = "Toyota Land Cruiser 70 (Shas)"
+brand = "Toyota"
+category = "PICKUP_TRUCK"
+drivetrain = "AWD_4X4"
+awd_front_bias = 0.6
+price_credits = 0
+mass_kg = 2280.0
+max_speed_kmh = 195.0
+peak_torque_nm = 430.0
+lateral_grip = 7.4
+rest_suspension_m = 0.52
+spring_stiffness = 39000.0
+audio_profile_id = "toyota_shas"
+model_path = "res://vehicles/toyota/land_cruiser_70_shas/model.glb"
+paint_color = Color(0.78, 0.75, 0.68, 1)

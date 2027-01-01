@@ -1,0 +1,20 @@
+DARK STREET V10 - HIGHWAY ASSET INTEGRATION
+
+Integrated:
+- Imported highway-straight-section.glb into assets/roads/.
+- Replaced the old 20 x 160 m placeholder road with the supplied 24 x 25 m highway model.
+- Added a 24 x 0.6 x 25 m collision box for the driving surface.
+- Kept the existing desert terrain material and sunset/environment setup.
+- Updated the endless straight-road recycler to use 25 m chunks and placed the second chunk at Z = -25 m.
+- Imported highway-curve-section.glb into assets/roads/ and exposed it as
+  scenes/environment/highway_curve_section.tscn for later route construction.
+- Added CC BY 4.0 attribution in ASSET_CREDITS.txt.
+
+Important:
+- The straight highway is the active road used by the prototype.
+- The curve model is included as an importable modular scene, but it is NOT yet
+  connected to the live endless-road generator. Doing that correctly requires
+  changing the road generator to track rotated path segments and the car's route.
+- Godot is not installed in this execution environment, so an actual editor/import
+  or runtime launch test could not be performed. The project files and archive
+  structure were checked, but this is not a claim of a 100% runtime-tested build.

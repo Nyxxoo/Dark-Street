@@ -1,0 +1,11 @@
+DARK STREET - THIRD-PARTY ASSET CREDITS
+
+Highway Straight Section
+"Highway Straight Section" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+License: https://creativecommons.org/licenses/by/4.0/
+
+Highway Curve Section
+"Highway Curve Section" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+License: https://creativecommons.org/licenses/by/4.0/
+
+These assets are included in assets/roads/.

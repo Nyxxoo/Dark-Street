@@ -1,0 +1,65 @@
+{
+  "disclaimer": "Vehicle brand/model names are descriptive. Third-party asset licensing and OEM trademark rights are separate; see per-vehicle license files.",
+  "priority_vehicles": [
+    {
+      "id": "bmw_m4_g82",
+      "brand": "BMW",
+      "category": "SPORTS_CAR",
+      "glb": "vehicles/bmw/m4_g82/model/scene.gltf",
+      "license": "CC-BY-4.0; author credit required; source and credit in MODEL_LICENSE.txt",
+      "source": "https://sketchfab.com/3d-models/bmw-f22-eurofighter-free-d4ffe0df9066481fa028eb1e1348c4b0",
+      "model_title": "BMW F22 \"EUROFIGHTER\" [FREE]",
+      "author": "autoNgraphic",
+      "note": "Actual downloaded glTF model; BMW F22 coupe, not the BMW M4 G82 label previously used in the garage."
+    },
+    {
+      "id": "mercedes_g63",
+      "brand": "Mercedes-Benz",
+      "category": "SUV",
+      "glb": "vehicles/mercedes/g63_amg/model.glb",
+      "license": "Original/Placeholder Shell - No OEM license claimed"
+    },
+    {
+      "id": "nissan_patrol_y62",
+      "brand": "Nissan",
+      "category": "OFFROAD_4X4",
+      "glb": "vehicles/nissan/patrol_y62/model.glb",
+      "license": "Original/Placeholder Shell - No OEM license claimed"
+    },
+    {
+      "id": "toyota_shas_70",
+      "brand": "Toyota",
+      "category": "PICKUP_TRUCK",
+      "glb": "vehicles/toyota/land_cruiser_70_shas/model.glb",
+      "license": "Original/Placeholder Shell - No OEM license claimed"
+    },
+    {
+      "id": "lamborghini_huracan",
+      "brand": "Lamborghini",
+      "category": "SUPERCAR",
+      "glb": "vehicles/supercars/huracan_evo/model.glb",
+      "license": "Original/Placeholder Shell - No OEM license claimed"
+    }
+  ],
+  "planned_expansion_catalog": [
+    "BMW M5 F90",
+    "Mercedes-AMG C63",
+    "Audi RS7",
+    "Porsche 911 GT3 RS",
+    "Nissan GT-R R35",
+    "Ford Mustang Shelby",
+    "Toyota Land Cruiser 300",
+    "Nissan Patrol Y63",
+    "Toyota Hilux",
+    "Toyota Prado",
+    "Lexus LX600",
+    "Jeep Wrangler",
+    "Ford F-150 Raptor",
+    "GMC Sierra",
+    "Ferrari 488",
+    "McLaren 720S",
+    "Chevrolet Corvette C8",
+    "Bentley",
+    "Range Rover"
+  ]
+}

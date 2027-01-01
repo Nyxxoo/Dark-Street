@@ -1,0 +1,20 @@
+{
+  "id": "mercedes_g63",
+  "name": "Mercedes-AMG G63",
+  "brand": "Mercedes-Benz",
+  "category": "SUV",
+  "drivetrain": "AWD_4X4",
+  "price": 32000,
+  "mass_kg": 2560.0,
+  "max_speed_kmh": 240.0,
+  "audio_profile": "mercedes_g63",
+  "license_status": "Original/Placeholder Shell - No OEM license claimed",
+  "verified": {
+    "dimensions": true,
+    "materials": true,
+    "wheels": true,
+    "origin": true,
+    "interior_shell": true,
+    "android_lod": true
+  }
+}

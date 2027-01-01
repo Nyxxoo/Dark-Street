@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+[ext_resource type="Script" path="res://resources/vehicle_config.gd" id="1_cfg"]
+[resource]
+script = ExtResource("1_cfg")
+vehicle_id = "mercedes_g63"
+vehicle_name = "Mercedes-AMG G63"
+brand = "Mercedes-Benz"
+category = "SUV"
+drivetrain = "AWD_4X4"
+awd_front_bias = 0.5
+price_credits = 32000
+mass_kg = 2560.0
+max_speed_kmh = 240.0
+peak_torque_nm = 850.0
+lateral_grip = 8.0
+rest_suspension_m = 0.46
+spring_stiffness = 46000.0
+audio_profile_id = "mercedes_g63"
+model_path = "res://vehicles/mercedes/g63_amg/model.glb"
+paint_color = Color(0.11, 0.12, 0.14, 1)
