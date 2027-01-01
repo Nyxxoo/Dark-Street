@@ -37,10 +37,10 @@ func _ready() -> void:
 func _make_materials() -> void:
 	_asphalt = StandardMaterial3D.new()
 	_asphalt.albedo_texture = load("res://assets/textures/asphalt_dry.png")
-	_asphalt.albedo_color = Color(0.98, 0.98, 1.0)
-	_asphalt.roughness = 1.0
-	_asphalt.metallic_specular = 0.05
-	_asphalt.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	_asphalt.albedo_color = Color(0.62, 0.60, 0.58)
+	# Unshaded: the road is flat, so it takes no dynamic lighting. That also removes
+	# the half-width colour split the directional light was causing.
+	_asphalt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
 	_sand = StandardMaterial3D.new()
 	_sand.albedo_texture = load("res://assets/textures/desert_sand.png")
