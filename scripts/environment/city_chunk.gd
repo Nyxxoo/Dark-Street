@@ -8,11 +8,11 @@ extends Node3D
 ## calls so it stays cheap on a phone.
 
 @export var chunk_length: float = 40.0
-@export var lane_width: float = 3.4
+@export var lane_width: float = 3.0
 @export var lanes_each_way: int = 2
-@export var median_width: float = 2.2
+@export var median_width: float = 1.4
 @export var kerb_height: float = 0.18
-@export var sidewalk_width: float = 5.0
+@export var sidewalk_width: float = 3.6
 @export var road_height: float = 0.0
 
 var _half_road: float = 0.0
@@ -28,6 +28,9 @@ var _sign_a: StandardMaterial3D
 var _sign_b: StandardMaterial3D
 var _sign_c: StandardMaterial3D
 var _glow: StandardMaterial3D
+var _shopfront: StandardMaterial3D
+var _awning: StandardMaterial3D
+var _pool: StandardMaterial3D
 var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
@@ -40,6 +43,7 @@ func _ready() -> void:
 	_build_kerbs(mesh)
 	_build_buildings(mesh)
 	_build_furniture(mesh)
+	_build_props(mesh)
 	# The wet-road reflections are additive quads over the whole carriageway: cheap
 	# geometry, expensive pixels. LOW skips them, which is the biggest single win on
 	# a phone GPU at 720x1560.
@@ -50,6 +54,7 @@ func _ready() -> void:
 	mi.mesh = mesh
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	_build_parked_cars()
 
 func _quality_level() -> int:
 	if typeof(GameState) == TYPE_NIL:
@@ -120,7 +125,8 @@ func _make_materials() -> void:
 	_lamp.emission_energy_multiplier = 7.0
 
 	_tree = StandardMaterial3D.new()
-	_tree.albedo_color = Color(0.10, 0.20, 0.13)
+	# Street trees at night are near-black silhouettes, not green cones.
+	_tree.albedo_color = Color(0.055, 0.075, 0.065)
 	_tree.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
 	_metal = StandardMaterial3D.new()
@@ -130,6 +136,11 @@ func _make_materials() -> void:
 	_sign_a = _sign_material(Color(0.10, 0.55, 0.95))
 	_sign_b = _sign_material(Color(0.95, 0.25, 0.55))
 	_sign_c = _sign_material(Color(1.0, 0.62, 0.16))
+	_shopfront = _make_shop_material()
+	_awning = StandardMaterial3D.new()
+	_awning.albedo_color = Color(0.055, 0.045, 0.048)
+	_awning.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_pool = _make_pool_material()
 
 	_glow = StandardMaterial3D.new()
 	_glow.albedo_color = Color(0.62, 0.60, 0.55, 0.45)
@@ -144,6 +155,33 @@ func _make_materials() -> void:
 	_glow.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_glow.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 
+## Ground-floor shop windows: one material, coloured per shop through vertex colours.
+func _make_shop_material() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	m.emission_enabled = true
+	m.emission = Color(1, 1, 1)
+	m.emission_energy_multiplier = 0.26
+	m.albedo_color = Color(1, 1, 1)
+	return m
+
+## A pool of light on the asphalt under a lamp: cheap, two triangles, always on.
+func _make_pool_material() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.albedo_texture = _halo_texture()
+	m.albedo_color = Color(0.85, 0.80, 0.62, 0.5)
+	m.emission_enabled = true
+	m.emission_texture = m.albedo_texture
+	m.emission = Color(0.9, 0.84, 0.64)
+	m.emission_energy_multiplier = 0.5
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	return m
+
 func _sign_material(color: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
@@ -154,41 +192,42 @@ func _sign_material(color: Color) -> StandardMaterial3D:
 
 	return m
 
-## A facade block: 8 x 8 windows with a mix of lit, dim and dark cells, so the
-## buildings read as buildings at night instead of a flat grid of identical squares.
+## A facade block: a regular grid of windows, 6 columns by 10 floors, with clusters
+## of lit floors and a good share of dark ones. A building at night is mostly dark,
+## so the lit cells read as windows instead of noise.
 func _window_texture() -> ImageTexture:
-	var size := 512
+	var cols := 6
+	var rows := 10
 	var cell := 64
-	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
-	var concrete := Color(0.115, 0.122, 0.148)
-	for y in range(size):
+	var size := cols * cell
+	var img := Image.create(size, rows * cell, false, Image.FORMAT_RGBA8)
+	var concrete := Color(0.085, 0.090, 0.110)
+	var dark_glass := Color(0.055, 0.062, 0.080)
+	for y in range(rows * cell):
 		for x in range(size):
 			img.set_pixel(x, y, concrete)
-	for cy in range(8):
-		for cx in range(8):
-			var seed_i: int = cx * 31 + cy * 57 + cx * cy * 7
-			var kind: float = float(seed_i % 100) / 100.0
-			# 0.00-0.38 dark, 0.38-0.52 dim, 0.52-0.86 warm lit, above that cool lit.
-			var lit: bool = kind > 0.58
-			var warm: bool = kind <= 0.86
-			var bright: float = 0.34 + float((seed_i * 13) % 34) / 100.0
+	# Cluster mask: floors are lit in groups, not cell by cell.
+	var floor_lit: Array = []
+	for r in range(rows):
+		var v: float = _rng.randf()
+		floor_lit.append(v > 0.55)
+	for r in range(rows):
+		for c in range(cols):
+			var lit: bool = floor_lit[r] and _rng.randf() > 0.28
+			var warm: bool = _rng.randf() > 0.3
+			var bright: float = 0.45 + _rng.randf() * 0.4
 			var col := Color(0.0, 0.0, 0.0)
-			if lit and warm:
-				col = Color(1.0 * bright, 0.84 * bright, 0.58 * bright)
-			elif lit:
-				col = Color(0.72 * bright, 0.86 * bright, 1.0 * bright)
-			# Window frame: 6 px of concrete on every side, a 4 px mullion down the middle.
-			var x0: int = cx * cell + 6
-			var y0: int = cy * cell + 6
-			var x1: int = cx * cell + cell - 7
-			var y1: int = cy * cell + cell - 7
-			for yy in range(y0, y1):
-				for xx in range(x0, x1):
-					var mid: int = cx * cell + cell / 2
-					if absi(xx - mid) < 2:
-						continue
+			if lit:
+				col = Color(1.0 * bright, 0.86 * bright, 0.62 * bright) if warm else Color(0.70 * bright, 0.86 * bright, 1.0 * bright)
+			# Regular grid: a window is 26 px wide in a 64 px cell, with a sill below.
+			var x0: int = c * cell + 19
+			var y0: int = r * cell + 12
+			for yy in range(y0, y0 + 30):
+				for xx in range(x0, x0 + 26):
 					if lit:
 						img.set_pixel(xx, yy, col)
+					else:
+						img.set_pixel(xx, yy, dark_glass)
 	return ImageTexture.create_from_image(img)
 
 ## Radial falloff for the halo around a neon sign.
@@ -371,28 +410,64 @@ func _build_buildings(mesh: ArrayMesh) -> void:
 	var hl: float = chunk_length * 0.5
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var shops := SurfaceTool.new()
+	shops.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var awnings := SurfaceTool.new()
+	awnings.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# One side street per chunk, so the frontage has a corner instead of running on
+	# forever. The road strip that crosses the sidewalk is built with the props.
+	var alley_z: float = hl * 0.15
+	var alley_w: float = 9.0
 	for side in [-1.0, 1.0]:
 		var z: float = hl
 		var u: float = 0.0
 		while z > -hl:
-			var width: float = _rng.randf_range(9.0, 17.0)
-			var depth: float = _rng.randf_range(9.0, 18.0)
-			var height: float = _rng.randf_range(11.0, 44.0)
-			var setback: float = _rng.randf_range(0.5, 4.0)
+			# Packed frontage: each unit starts where the last one ended, with only a
+			# few centimetres of joint, so the street feels enclosed.
+			var width: float = _rng.randf_range(7.0, 13.0)
 			var z1: float = maxf(-hl, z - width)
+			if z1 < alley_z + alley_w * 0.5 and z > alley_z - alley_w * 0.5:
+				z = alley_z - alley_w * 0.5
+				z1 = maxf(-hl, z - width)
+			var shop: bool = _rng.randf() < 0.34
+			var height: float = _rng.randf_range(5.5, 9.0) if shop else _rng.randf_range(12.0, 40.0)
+			var depth: float = _rng.randf_range(10.0, 20.0)
+			var setback: float = _rng.randf_range(0.2, 1.1)
 			var front: float = side * (_half_road + sidewalk_width + setback)
 			var back: float = front + side * depth
 			_wall(st, Vector3(front, 0.0, z), Vector3(front, 0.0, z1), height, u)
 			_wall(st, Vector3(back, 0.0, z1), Vector3(back, 0.0, z), height, u + 3.0)
-			# Roof.
 			_quad(st, Vector3(minf(front, back), height, z), Vector3(maxf(front, back), height, z), Vector3(maxf(front, back), height, z1), Vector3(minf(front, back), height, z1), 0.12)
-			# The side facing along the street, so gaps do not show through.
 			_wall(st, Vector3(back, 0.0, z), Vector3(front, 0.0, z), height, u)
 			_wall(st, Vector3(front, 0.0, z1), Vector3(back, 0.0, z1), height, u)
-			# A darker parapet cap so the roof line reads at a distance.
 			_box(st, Vector3((front + back) * 0.5, height + 0.25, (z + z1) * 0.5), Vector3(depth + 0.4, 0.5, width + 0.4))
+			# Ground-floor shopfront: a lit window band with a dark frame, plus an awning.
+			var fw: float = absf(z - z1)
+			if fw > 3.0:
+				var sx: float = front - side * 0.06
+				var panel_w: float = minf(fw * 0.46, 2.8)
+				var cz: float = (z + z1) * 0.5
+				var y0: float = 0.75
+				var y1: float = 2.55
+				var a := Vector3(sx, y0, cz - panel_w * 0.5)
+				var b := Vector3(sx, y0, cz + panel_w * 0.5)
+				var c := Vector3(sx, y1, cz + panel_w * 0.5)
+				var d := Vector3(sx, y1, cz - panel_w * 0.5)
+				var n: Vector3 = Vector3(-side, 0.0, 0.0)
+				var shop_tint: Color = _shop_colour()
+				_add_c(shops, a, n, Vector2(0, 0), shop_tint)
+				_add_c(shops, c, n, Vector2(1, 1), shop_tint)
+				_add_c(shops, b, n, Vector2(1, 0), shop_tint)
+				_add_c(shops, a, n, Vector2(0, 0), shop_tint)
+				_add_c(shops, d, n, Vector2(0, 1), shop_tint)
+				_add_c(shops, c, n, Vector2(1, 1), shop_tint)
+				# Awning over the shopfront.
+				var aw: float = 1.5
+				var ax0: float = sx
+				var ax1: float = sx - side * aw
+				_box(awnings, Vector3((ax0 + ax1) * 0.5, 3.45, cz), Vector3(aw, 0.14, panel_w + 0.9))
 			u += width + 6.0
-			z = z1 - _rng.randf_range(0.4, 2.5)
+			z = z1 - 0.08
 	# Distant skyline silhouette, two rows, no windows lit on the far one.
 	for side in [-1.0, 1.0]:
 		var z2: float = hl
@@ -405,6 +480,10 @@ func _build_buildings(mesh: ArrayMesh) -> void:
 			z2 -= w + _rng.randf_range(4.0, 14.0)
 	st.set_material(_building)
 	st.commit(mesh)
+	shops.set_material(_shopfront)
+	shops.commit(mesh)
+	awnings.set_material(_metal)
+	awnings.commit(mesh)
 
 func _build_furniture(mesh: ArrayMesh) -> void:
 	var hl: float = chunk_length * 0.5
@@ -473,10 +552,12 @@ func _build_furniture(mesh: ArrayMesh) -> void:
 			st4.begin(Mesh.PRIMITIVE_TRIANGLES)
 			var sz: float = hl - 7.0 - float(i) * 12.0
 			var sx: float = side * (_half_road + sidewalk_width + 0.15)
-			var h0: float = _rng.randf_range(4.0, 12.0)
-			var w: float = _rng.randf_range(3.4, 6.0)
-			var hh: float = _rng.randf_range(1.6, 3.0)
+			var h0: float = _rng.randf_range(5.5, 11.0)
+			var w: float = _rng.randf_range(2.2, 3.6)
+			var hh: float = _rng.randf_range(1.2, 2.0)
 			var n: Vector3 = Vector3(-side, 0.0, 0.0)
+			# A dark backing box so the sign is mounted on the facade, not floating.
+			_box(st4, Vector3(sx + side * 0.16, h0 + hh * 0.5, sz), Vector3(0.3, hh + 0.5, w + 0.5))
 			# Three neon bars with gaps between them, not one flat rectangle.
 			var bars: int = 3
 			var gap: float = hh * 0.18
@@ -503,8 +584,8 @@ func _build_furniture(mesh: ArrayMesh) -> void:
 				var st5 := SurfaceTool.new()
 				st5.begin(Mesh.PRIMITIVE_TRIANGLES)
 				var ox: float = -side * 0.35
-				var hw: float = w * 0.95
-				var hh2: float = hh * 1.25
+				var hw: float = w * 0.72
+				var hh2: float = hh * 0.95
 				var hy: float = h0 + hh * 0.5
 				var q0 := Vector3(sx + ox, hy - hh2 * 0.5, sz - hw)
 				var q1 := Vector3(sx + ox, hy - hh2 * 0.5, sz + hw)
@@ -522,13 +603,135 @@ func _build_furniture(mesh: ArrayMesh) -> void:
 				halo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 				halo.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 				halo.albedo_texture = _halo_texture()
-				halo.albedo_color = Color(mat.albedo_color.r, mat.albedo_color.g, mat.albedo_color.b, 0.35)
+				halo.albedo_color = Color(mat.albedo_color.r, mat.albedo_color.g, mat.albedo_color.b, 0.20)
 				halo.emission_energy_multiplier = 0.9
 				halo.emission_texture = halo.albedo_texture
 				halo.cull_mode = BaseMaterial3D.CULL_DISABLED
 				halo.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 				st5.set_material(halo)
 				st5.commit(mesh)
+
+func _shop_colour() -> Color:
+	var palette: Array = [
+		Color(1.0, 0.90, 0.72), Color(0.86, 0.92, 1.0), Color(1.0, 0.86, 0.88),
+		Color(0.90, 1.0, 0.92), Color(1.0, 0.92, 0.80)
+	]
+	return palette[_rng.randi() % palette.size()]
+
+func _add_c(st: SurfaceTool, p: Vector3, n: Vector3, uv: Vector2, c: Color) -> void:
+	st.set_color(c)
+	st.set_normal(n)
+	st.set_uv(uv)
+	st.add_vertex(p)
+
+## Street dressing: lamp posts with pools of light on both sidewalks, bins, bollards,
+## barriers, AC boxes on the walls and the side street that crosses the sidewalk.
+func _build_props(mesh: ArrayMesh) -> void:
+	var hl: float = chunk_length * 0.5
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pools := SurfaceTool.new()
+	pools.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var road := SurfaceTool.new()
+	road.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var kerb_x: float = _half_road + 0.25
+	var lamp_z: float = hl - 4.0
+	while lamp_z > -hl:
+		for side in [-1.0, 1.0]:
+			var lx: float = side * kerb_x
+			# Pole, arm over the road, lamp head.
+			_cylinder(st, Vector3(lx, kerb_height, lamp_z), 0.09, 6.4, 6)
+			_box(st, Vector3(lx - side * 1.1, kerb_height + 6.3, lamp_z), Vector3(2.2, 0.14, 0.14))
+			_box(st, Vector3(lx - side * 2.1, kerb_height + 6.1, lamp_z), Vector3(0.5, 0.18, 0.3))
+			# Pool of light under the head.
+			var px: float = lx - side * 2.1
+			var r: float = 3.4
+			var a := Vector3(px - r, 0.03, lamp_z - r)
+			var b := Vector3(px + r, 0.03, lamp_z - r)
+			var c := Vector3(px + r, 0.03, lamp_z + r)
+			var d := Vector3(px - r, 0.03, lamp_z + r)
+			_add(pools, a, Vector3.UP, Vector2(0, 0))
+			_add(pools, c, Vector3.UP, Vector2(1, 1))
+			_add(pools, b, Vector3.UP, Vector2(1, 0))
+			_add(pools, a, Vector3.UP, Vector2(0, 0))
+			_add(pools, d, Vector3.UP, Vector2(0, 1))
+			_add(pools, c, Vector3.UP, Vector2(1, 1))
+			# Bollards along the kerb.
+			_cylinder(st, Vector3(side * (_half_road + 0.6), kerb_height, lamp_z + 5.0), 0.08, 0.75, 5)
+			# AC boxes and a bin on the sidewalk.
+			if _rng.randf() < 0.7:
+				_box(st, Vector3(side * (_half_road + sidewalk_width - 0.9), 2.9, lamp_z + _rng.randf_range(-4.0, 4.0)), Vector3(0.7, 0.55, 0.9))
+			if _rng.randf() < 0.5:
+				_box(st, Vector3(side * (_half_road + 1.4), kerb_height + 0.5, lamp_z - 2.6), Vector3(0.6, 1.0, 0.6))
+		lamp_z -= 12.0
+	# The side street crossing the sidewalk, with a kerb ramp on both sides.
+	var alley_z: float = hl * 0.15
+	for side in [-1.0, 1.0]:
+		var x0: float = side * _half_road
+		var x1: float = side * (_half_road + sidewalk_width)
+		_add(road, Vector3(x0, 0.02, alley_z - 4.5), Vector3.UP, Vector2(0, 0))
+		_add(road, Vector3(x1, 0.02, alley_z + 4.5), Vector3.UP, Vector2(1, 1))
+		_add(road, Vector3(x1, 0.02, alley_z - 4.5), Vector3.UP, Vector2(1, 0))
+		_add(road, Vector3(x0, 0.02, alley_z - 4.5), Vector3.UP, Vector2(0, 0))
+		_add(road, Vector3(x0, 0.02, alley_z + 4.5), Vector3.UP, Vector2(0, 1))
+		_add(road, Vector3(x1, 0.02, alley_z + 4.5), Vector3.UP, Vector2(1, 1))
+	st.set_material(_metal)
+	st.commit(mesh)
+	pools.set_material(_pool)
+	pools.commit(mesh)
+	road.set_material(_asphalt)
+	road.commit(mesh)
+
+## Parked cars along both kerbs, drawn as one multi-mesh with a colour per car.
+func _build_parked_cars() -> void:
+	var packed: PackedScene = load("res://vehicles/nissan/patrol_y62/model.glb") as PackedScene
+	if packed == null:
+		return
+	var inst: Node3D = packed.instantiate() as Node3D
+	var body: Mesh = null
+	var stack: Array[Node] = [inst]
+	while stack.size() > 0:
+		var n: Node = stack.pop_back()
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+			body = (n as MeshInstance3D).mesh
+			break
+		for c in n.get_children():
+			stack.append(c)
+	inst.queue_free()
+	if body == null:
+		return
+	var per_side: int = 3
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = body
+	mm.instance_count = per_side * 2
+	var colours: Array = [
+		Color(0.22, 0.24, 0.30), Color(0.62, 0.62, 0.66), Color(0.36, 0.10, 0.12),
+		Color(0.10, 0.20, 0.34), Color(0.55, 0.46, 0.22), Color(0.16, 0.22, 0.20)
+	]
+	var hl: float = chunk_length * 0.5
+	var idx: int = 0
+	for side in [-1.0, 1.0]:
+		for i in range(per_side):
+			var z: float = hl - 9.0 - float(i) * 13.0 - _rng.randf_range(0.0, 2.5)
+			var x: float = side * (_half_road + 1.25)
+			var basis := Basis(Vector3.UP, deg_to_rad(180.0 if side > 0.0 else 0.0))
+			var t := Transform3D(basis, Vector3(x, 0.0, z))
+			mm.set_instance_transform(idx, t)
+			mm.set_instance_color(idx, colours[_rng.randi() % colours.size()])
+			idx += 1
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "ParkedCars"
+	mmi.multimesh = mm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1, 1, 1)
+	mat.vertex_color_use_as_albedo = true
+	mat.metallic = 0.45
+	mat.roughness = 0.4
+	mmi.material_override = mat
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mmi)
 
 func _build_glow(mesh: ArrayMesh) -> void:
 	var hl: float = chunk_length * 0.5

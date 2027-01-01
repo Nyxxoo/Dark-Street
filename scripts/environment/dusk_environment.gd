@@ -57,8 +57,8 @@ func apply_city() -> void:
 	env.tonemap_exposure = 1.0
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	env.fog_light_color = Color(0.055, 0.058, 0.095)
-	env.fog_density = 0.0062
+	env.fog_light_color = Color(0.075, 0.082, 0.120)
+	env.fog_density = 0.0115
 	env.fog_sky_affect = 0.12
 	env.fog_aerial_perspective = 0.0
 	env.glow_enabled = true
@@ -68,6 +68,7 @@ func apply_city() -> void:
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	env.ssao_enabled = false
 	env_node.environment = env
+	_build_sky_dome()
 	if sun != null:
 		sun.rotation_degrees = Vector3(-52.0, 34.0, 0.0)
 		sun.light_color = Color(0.52, 0.62, 0.90)
@@ -111,12 +112,47 @@ func apply_coast() -> void:
 	env.ssao_enabled = false
 	env.glow_enabled = false
 	env_node.environment = env
+	_build_sky_dome()
 	if sun != null:
 		sun.rotation_degrees = Vector3(-34.0, 28.0, 0.0)
 		sun.light_color = Color(0.55, 0.70, 1.0)
 		sun.light_energy = 0.85
 		sun.shadow_enabled = false
 		sun.directional_shadow_max_distance = 120.0
+
+## A gradient sky dome. The compatibility renderer drew a procedural sky as flat
+## white, so the sky is a plain sphere with a vertical gradient: dark overhead,
+## a faint city glow at the horizon, which also separates the rooftops from the sky.
+func _build_sky_dome() -> void:
+	if get_node_or_null("SkyDome") != null:
+		return
+	var dome := MeshInstance3D.new()
+	dome.name = "SkyDome"
+	var sphere := SphereMesh.new()
+	sphere.radius = 480.0
+	sphere.height = 960.0
+	sphere.radial_segments = 24
+	sphere.rings = 12
+	dome.mesh = sphere
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0.008, 0.010, 0.024))
+	grad.set_color(1, Color(0.090, 0.086, 0.105))
+	grad.add_point(0.52, Color(0.020, 0.026, 0.052))
+	grad.add_point(0.62, Color(0.070, 0.070, 0.098))
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.fill_from = Vector2(0.5, 0.0)
+	tex.fill_to = Vector2(0.5, 1.0)
+	tex.width = 8
+	tex.height = 128
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_texture = tex
+	mat.cull_mode = BaseMaterial3D.CULL_FRONT
+	mat.disable_receive_shadows = true
+	dome.material_override = mat
+	dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(dome)
 
 func apply_quality(shadows: bool) -> void:
 	var sun: DirectionalLight3D = get_node_or_null(sun_light_path) as DirectionalLight3D

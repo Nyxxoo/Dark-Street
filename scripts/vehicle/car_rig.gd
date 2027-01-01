@@ -29,6 +29,7 @@ var _wheel_spin: float = 0.0
 const FALLBACK_MODEL: String = "res://vehicles/bmw/m4_g82/model/scene.gltf"
 
 var _smoke: GPUParticles3D = null
+var _lights_built: bool = false
 var _loaded_model_path: String = ""
 var _model_root: Node3D = null
 
@@ -49,6 +50,7 @@ func _ready() -> void:
 	# are ready before parents), so the first model load has to wait one idle frame.
 	apply_customization.call_deferred()
 	_setup_smoke()
+	_setup_lights()
 
 func apply_customization() -> void:
 	if car == null:
@@ -113,6 +115,72 @@ func _load_model(path: String) -> void:
 		_load_model(FALLBACK_MODEL)
 		return
 	_fit_model(inst)
+
+## The car is the subject of the shot, so it needs its own light: headlight beams
+## that reach the road, red tail lights, and a weak rim light so the bodywork reads
+## against the dark street instead of being a silhouette.
+func _setup_lights() -> void:
+	if car == null or _lights_built:
+		return
+	_lights_built = true
+	for sx in [-0.62, 0.62]:
+		var head := SpotLight3D.new()
+		head.position = Vector3(sx, 0.78, -1.75)
+		head.rotation_degrees = Vector3(-8.0, 0.0, 0.0)
+		head.spot_range = 55.0
+		head.spot_angle = 33.0
+		head.spot_angle_attenuation = 0.9
+		head.light_energy = 7.0
+		head.light_color = Color(1.0, 0.95, 0.84)
+		head.shadow_enabled = false
+		add_child(head)
+		var glow := MeshInstance3D.new()
+		var gm := BoxMesh.new()
+		gm.size = Vector3(0.34, 0.16, 0.06)
+		glow.mesh = gm
+		glow.position = Vector3(sx, 0.72, -2.06)
+		var gmat := StandardMaterial3D.new()
+		gmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		gmat.emission_enabled = true
+		gmat.albedo_color = Color(1.0, 0.96, 0.86)
+		gmat.emission = Color(1.0, 0.95, 0.82)
+		gmat.emission_energy_multiplier = 3.0
+		glow.material_override = gmat
+		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(glow)
+	for sx in [-0.66, 0.66]:
+		var tail := MeshInstance3D.new()
+		var tm := BoxMesh.new()
+		tm.size = Vector3(0.42, 0.13, 0.06)
+		tail.mesh = tm
+		tail.position = Vector3(sx, 0.80, 2.02)
+		var tmat := StandardMaterial3D.new()
+		tmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		tmat.emission_enabled = true
+		tmat.albedo_color = Color(1.0, 0.12, 0.10)
+		tmat.emission = Color(1.0, 0.10, 0.08)
+		tmat.emission_energy_multiplier = 2.6
+		tail.material_override = tmat
+		tail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(tail)
+	var tail_light := OmniLight3D.new()
+	tail_light.position = Vector3(0.0, 0.85, 2.3)
+	tail_light.omni_range = 5.0
+	tail_light.light_energy = 1.4
+	tail_light.light_color = Color(1.0, 0.15, 0.12)
+	tail_light.shadow_enabled = false
+	add_child(tail_light)
+	var level: int = 1
+	if typeof(GameState) != TYPE_NIL:
+		level = GameState.quality_level
+	if level > 0:
+		var rim := OmniLight3D.new()
+		rim.position = Vector3(0.0, 2.6, 0.4)
+		rim.omni_range = 8.0
+		rim.light_energy = 1.2
+		rim.light_color = Color(0.62, 0.76, 1.0)
+		rim.shadow_enabled = false
+		add_child(rim)
 
 ## Tyre smoke on a drift: a cheap particle burst at the rear axle, only where the
 ## quality setting can afford the extra fill.
