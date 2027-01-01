@@ -23,6 +23,7 @@ var _sensitivity_value: Label
 var _quality_buttons: Array[Button] = []
 var _layout_buttons: Array[Button] = []
 var _sound_button: Button
+var _fps_button: Button
 var _map_buttons: Array[Button] = []
 
 func _ready() -> void:
@@ -208,6 +209,22 @@ func _build() -> void:
 	_sound_button.pressed.connect(_on_sound)
 	row4.add_child(_sound_button)
 
+	# Frame counter
+	var row5 := HBoxContainer.new()
+	row5.add_theme_constant_override("separation", 12)
+	stack.add_child(row5)
+	var l5 := _label("FPS COUNTER", 12)
+	l5.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row5.add_child(l5)
+	_fps_button = _toggle_button("ON")
+	var fps_on: bool = true
+	if typeof(GameState) != TYPE_NIL:
+		fps_on = GameState.show_fps
+	_fps_button.button_pressed = fps_on
+	_fps_button.text = "ON" if fps_on else "OFF"
+	_fps_button.pressed.connect(_on_fps)
+	row5.add_child(_fps_button)
+
 	var back := _menu_button("BACK", 200)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	back.pressed.connect(_show_main)
@@ -351,6 +368,13 @@ func _on_map(map_id: String) -> void:
 func _reload_world() -> void:
 	get_tree().paused = false
 	get_tree().reload_current_scene()
+
+func _on_fps() -> void:
+	var on: bool = _fps_button.button_pressed
+	_fps_button.text = "ON" if on else "OFF"
+	if typeof(GameState) != TYPE_NIL:
+		GameState.show_fps = on
+		GameState.save_game()
 
 func _on_sound() -> void:
 	var muted: bool = not _sound_button.button_pressed

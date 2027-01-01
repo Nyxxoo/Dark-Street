@@ -122,6 +122,15 @@ func apply_quality(shadows: bool) -> void:
 	var sun: DirectionalLight3D = get_node_or_null(sun_light_path) as DirectionalLight3D
 	if sun != null:
 		sun.shadow_enabled = shadows
+	# Glow is a full-screen blur chain: on LOW it is the first thing to go.
+	var env_node: WorldEnvironment = get_node_or_null(world_environment_path) as WorldEnvironment
+	if env_node != null and env_node.environment != null:
+		var level: int = 1
+		if typeof(GameState) != TYPE_NIL:
+			level = GameState.quality_level
+		env_node.environment.glow_enabled = level > 0
+		if level == 0:
+			env_node.environment.fog_density = minf(env_node.environment.fog_density, 0.005)
 
 func apply_environment() -> void:
 	var env_node: WorldEnvironment = get_node_or_null(world_environment_path) as WorldEnvironment

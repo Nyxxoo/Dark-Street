@@ -48,6 +48,8 @@ var _paint_btn: Button
 var _hint_label: Label
 
 var steer_sensitivity: float = 1.0
+var _touch_actions: Dictionary = {}
+var _fps_label: Label
 var steer_on_right: bool = false
 var _landscape: bool = true
 var _garage_open: bool = false
@@ -61,6 +63,7 @@ func _ready() -> void:
 	_build_top_bar()
 	_build_cluster()
 	_build_controls()
+	_build_fps()
 	_build_garage()
 	if typeof(GameState) != TYPE_NIL:
 		steer_sensitivity = GameState.touch_sensitivity
@@ -172,6 +175,72 @@ func _build_cluster() -> void:
 	_status_label.add_theme_color_override("font_color", Color(0.2, 0.92, 0.72))
 	_status_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stack.add_child(_status_label)
+
+## Touch handling that works with several fingers at once. Godot's buttons only ever
+## follow one touch (the rest are ignored while it emulates a mouse), which made it
+## impossible to hold the gas and steer at the same time on a phone.
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		var t: InputEventScreenTouch = event as InputEventScreenTouch
+		if t.pressed:
+			var action: String = _action_at(t.position)
+			if action != "":
+				_touch_actions[t.index] = action
+				_apply_touch_actions()
+				get_viewport().set_input_as_handled()
+		elif _touch_actions.erase(t.index):
+			_apply_touch_actions()
+			get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag:
+		var d: InputEventScreenDrag = event as InputEventScreenDrag
+		if _touch_actions.has(d.index):
+			var next: String = _action_at(d.position)
+			if next != "" and next != _touch_actions[d.index]:
+				_touch_actions[d.index] = next
+				_apply_touch_actions()
+
+## Which control a finger is on. The rects are grown so the hit area is generous
+## around every button.
+func _action_at(pos: Vector2) -> String:
+	var pairs: Array = [["gas", _gas], ["brake", _brake], ["left", _steer_left], ["right", _steer_right], ["hand", _handbrake]]
+	for pair in pairs:
+		var b: Control = pair[1]
+		if b != null and b.is_visible_in_tree() and b.get_global_rect().grow(30.0).has_point(pos):
+			return str(pair[0])
+	return ""
+
+func _apply_touch_actions() -> void:
+	var gas: bool = false
+	var brake: bool = false
+	var left: bool = false
+	var right: bool = false
+	var hand: bool = false
+	for action in _touch_actions.values():
+		match str(action):
+			"gas": gas = true
+			"brake": brake = true
+			"left": left = true
+			"right": right = true
+			"hand": hand = true
+	set_throttle(1.0 if gas else 0.0)
+	set_brake(1.0 if brake else 0.0)
+	set_handbrake(1.0 if hand else 0.0)
+	var steer: float = 0.0
+	if left: steer -= 1.0
+	if right: steer += 1.0
+	set_steer(steer)
+
+## Frame counter, so a phone that feels slow can be measured instead of guessed at.
+func _build_fps() -> void:
+	_fps_label = Label.new()
+	_fps_label.add_theme_font_size_override("font_size", 16)
+	_fps_label.add_theme_color_override("font_color", Color(0.55, 0.95, 0.75))
+	_fps_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	_fps_label.add_theme_constant_override("shadow_offset_x", 1)
+	_fps_label.add_theme_constant_override("shadow_offset_y", 1)
+	_fps_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fps_label.position = Vector2(14, 8)
+	add_child(_fps_label)
 
 func _build_controls() -> void:
 	_steer_box = Control.new()
@@ -515,6 +584,7 @@ func _layout() -> void:
 # ---------------------------------------------------------------- state
 
 func _process(delta: float) -> void:
+	_update_fps()
 	if car == null:
 		return
 	var speed: int = int(round(car.get_speed_kmh()))
@@ -548,6 +618,16 @@ func _refresh() -> void:
 	_rebuild_cards()
 	if _credits_label != null and typeof(GameState) != TYPE_NIL:
 		_credits_label.text = "CR %s" % _format_credits(GameState.credits)
+
+func _update_fps() -> void:
+	if _fps_label == null:
+		return
+	var on: bool = true
+	if typeof(GameState) != TYPE_NIL:
+		on = GameState.show_fps
+	_fps_label.visible = on
+	if on:
+		_fps_label.text = "%d FPS" % Engine.get_frames_per_second()
 
 func set_throttle(v: float) -> void:
 	if car != null: car.throttle_input = clampf(v, 0.0, 1.0)

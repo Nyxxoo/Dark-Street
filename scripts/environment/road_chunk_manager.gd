@@ -4,7 +4,7 @@ extends Node3D
 @export var car_path: NodePath
 @export var chunk_length: float = 40.0
 @export var recycle_margin: float = 20.0
-@export var chunk_count: int = 8
+@export var chunk_count: int = 6
 ## Heading change per chunk, in degrees. Alternates sign so the road snakes and
 ## stays near the car instead of wandering away from it. 0 keeps it straight.
 @export var curve_degrees: float = 4.0

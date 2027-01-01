@@ -40,12 +40,21 @@ func _ready() -> void:
 	_build_kerbs(mesh)
 	_build_buildings(mesh)
 	_build_furniture(mesh)
-	_build_glow(mesh)
+	# The wet-road reflections are additive quads over the whole carriageway: cheap
+	# geometry, expensive pixels. LOW skips them, which is the biggest single win on
+	# a phone GPU at 720x1560.
+	if _quality_level() > 0:
+		_build_glow(mesh)
 	var mi := MeshInstance3D.new()
 	mi.name = "CityMesh"
 	mi.mesh = mesh
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+
+func _quality_level() -> int:
+	if typeof(GameState) == TYPE_NIL:
+		return 1
+	return GameState.quality_level
 
 # ------------------------------------------------------------------ materials
 
