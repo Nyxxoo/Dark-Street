@@ -47,6 +47,8 @@ var _credits_label: Label
 var _paint_btn: Button
 var _hint_label: Label
 
+var steer_sensitivity: float = 1.0
+var steer_on_right: bool = false
 var _landscape: bool = true
 var _garage_open: bool = false
 var _flash_timer: float = 0.0
@@ -60,9 +62,13 @@ func _ready() -> void:
 	_build_cluster()
 	_build_controls()
 	_build_garage()
+	if typeof(GameState) != TYPE_NIL:
+		steer_sensitivity = GameState.touch_sensitivity
+		steer_on_right = GameState.steer_on_right
 	resized.connect(_layout)
 	_layout()
 	_refresh()
+	_apply_audio_setting()
 
 # ---------------------------------------------------------------- construction
 
@@ -455,9 +461,11 @@ func _layout() -> void:
 
 	var pad: float = margin
 	var steer_d: float = clampf(minf(w, h) * 0.20, 74.0, 104.0)
+	var steer_w: float = steer_d * 2.0 + 12.0
 	if _steer_box != null:
-		_steer_box.size = Vector2(steer_d * 2.0 + 12.0, steer_d)
-		_steer_box.position = Vector2(pad, h - steer_d - pad)
+		_steer_box.size = Vector2(steer_w, steer_d)
+		var steer_x: float = w - pad - steer_w if steer_on_right else pad
+		_steer_box.position = Vector2(steer_x, h - steer_d - pad)
 		_steer_left.size = Vector2(steer_d, steer_d)
 		_steer_left.position = Vector2(0, 0)
 		_steer_right.size = Vector2(steer_d, steer_d)
@@ -465,9 +473,11 @@ func _layout() -> void:
 
 	var gas_d: float = clampf(minf(w, h) * 0.21, 78.0, 110.0)
 	var brake_d: float = gas_d * 0.88
+	var pedal_w: float = gas_d + brake_d + 24.0
 	if _pedal_box != null:
-		_pedal_box.size = Vector2(gas_d + brake_d + 24.0, gas_d + 62.0)
-		_pedal_box.position = Vector2(w - pad - (gas_d + brake_d + 24.0), h - gas_d - pad)
+		_pedal_box.size = Vector2(pedal_w, gas_d + 62.0)
+		var pedal_x: float = pad if steer_on_right else w - pad - pedal_w
+		_pedal_box.position = Vector2(pedal_x, h - gas_d - pad)
 		_brake.size = Vector2(brake_d, brake_d)
 		_brake.position = Vector2(0, gas_d - brake_d)
 		_gas.size = Vector2(gas_d, gas_d)
@@ -538,7 +548,14 @@ func set_brake(v: float) -> void:
 func set_handbrake(v: float) -> void:
 	if car != null: car.handbrake_input = clampf(v, 0.0, 1.0)
 func set_steer(v: float) -> void:
-	if car != null: car.steer_input = clampf(v, -1.0, 1.0)
+	if car != null: car.steer_input = clampf(v * steer_sensitivity, -1.0, 1.0)
+
+func layout_now() -> void:
+	_layout()
+
+func _apply_audio_setting() -> void:
+	if typeof(GameState) != TYPE_NIL:
+		AudioServer.set_bus_mute(0, GameState.audio_muted)
 
 func toggle_camera() -> void:
 	if camera != null:

@@ -176,7 +176,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	var thr = throttle_input if driving_enabled else 0.0
 	var brk = brake_input if driving_enabled else 0.0
 	var hbrk = handbrake_input if driving_enabled else 0.0
-	_current_steer = lerp(_current_steer, steer_input if driving_enabled else 0.0, clamp(dt * 6.5, 0.0, 1.0))
+	_current_steer = lerp(_current_steer, steer_input if driving_enabled else 0.0, clampf(dt * 12.0, 0.0, 1.0))
 
 	var ratio: float = config.gear_ratios[clamp(gear - 1, 0, config.gear_ratios.size() - 1)] * config.final_drive_ratio
 	var torque_eng = config.sample_torque(rpm) * (1.0 + (eng_lvl - 1) * 0.08)
@@ -197,13 +197,13 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 
 		var surf_grip = surface.get_effective_grip(config.category, config.drivetrain)
 		var lat_coeff = config.lateral_grip * surf_grip * (1.0 + (tire_lvl - 1) * 0.06) * (config.drift_grip_multiplier if is_drifting else 1.0)
-		state.apply_central_force(-right * lateral_speed * mass * clamp(lat_coeff * 0.25, 0.35, 3.0))
+		state.apply_central_force(-right * lateral_speed * mass * clampf(lat_coeff * 0.30, 0.40, 3.6))
 
 		var speed_t = clamp((abs(forward_speed) * 3.6) / 230.0, 0.0, 1.0)
-		var steer_scale = lerp(1.0, 0.26, speed_t)
+		var steer_scale: float = lerpf(1.0, 0.36, speed_t)
 		var dir = 1.0 if forward_speed >= 0.0 else -1.0
-		var yaw_t = -_current_steer * mass * 2.8 * steer_scale * dir
-		if config.esc_enabled and not is_drifting: yaw_t -= angular_velocity.y * mass * 0.55
+		var yaw_t: float = -_current_steer * mass * 3.6 * steer_scale * dir
+		if config.esc_enabled and not is_drifting: yaw_t -= angular_velocity.y * mass * 0.32
 		state.apply_torque(up * yaw_t)
 		state.apply_central_force(-up * (0.5 * 1.225 * config.downforce_coeff * 2.35 * forward_speed * forward_speed))
 

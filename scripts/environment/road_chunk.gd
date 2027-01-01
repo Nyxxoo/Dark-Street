@@ -35,23 +35,24 @@ func _ready() -> void:
 	add_child(mi)
 
 func _make_materials() -> void:
+	var coastal: bool = typeof(GameState) != TYPE_NIL and GameState.selected_map == "coast"
 	_asphalt = StandardMaterial3D.new()
 	_asphalt.albedo_texture = load("res://assets/textures/asphalt_dry.png")
-	_asphalt.albedo_color = Color(0.62, 0.60, 0.58)
+	_asphalt.albedo_color = Color(0.42, 0.44, 0.50) if coastal else Color(0.62, 0.60, 0.58)
 	# Unshaded: the road is flat, so it takes no dynamic lighting. That also removes
 	# the half-width colour split the directional light was causing.
 	_asphalt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
 	_sand = StandardMaterial3D.new()
 	_sand.albedo_texture = load("res://assets/textures/desert_sand.png")
-	_sand.albedo_color = Color(0.92, 0.84, 0.72)
+	_sand.albedo_color = Color(0.14, 0.26, 0.34) if coastal else Color(0.92, 0.84, 0.72)
 	_sand.roughness = 0.96
 
 	_line_white = StandardMaterial3D.new()
 	_line_white.albedo_color = Color(0.93, 0.94, 0.92)
 	_line_white.roughness = 0.7
 	_line_white.emission_enabled = true
-	_line_white.emission = Color(0.55, 0.56, 0.55)
+	_line_white.emission = Color(0.75, 0.78, 0.80)
 	_line_white.emission_energy_multiplier = 0.35
 
 	_line_yellow = StandardMaterial3D.new()
@@ -67,7 +68,7 @@ func _make_materials() -> void:
 	_lamp.albedo_color = Color(0.10, 0.10, 0.11)
 	_lamp.emission_enabled = true
 	_lamp.emission = Color(1.0, 0.80, 0.52)
-	_lamp.emission_energy_multiplier = 3.2
+	_lamp.emission_energy_multiplier = 6.0 if coastal else 3.2
 
 # ------------------------------------------------------------------ geometry
 

@@ -25,6 +25,9 @@ var night_mode: bool = false
 var manual_gear: bool = false
 var touch_sensitivity: float = 1.0
 var audio_muted: bool = false
+var quality_level: int = 2          # 0 low, 1 medium, 2 high
+var steer_on_right: bool = false    # control layout
+var selected_map: String = "desert" # desert | coast
 
 const PAINT_PALETTE: Array[Color] = [
 	Color(0.78, 0.75, 0.68, 1.0),
@@ -55,6 +58,9 @@ func save_game() -> void:
 	cfg.set_value("settings", "manual_gear", manual_gear)
 	cfg.set_value("settings", "touch_sensitivity", touch_sensitivity)
 	cfg.set_value("settings", "audio_muted", audio_muted)
+	cfg.set_value("settings", "quality_level", quality_level)
+	cfg.set_value("settings", "steer_on_right", steer_on_right)
+	cfg.set_value("settings", "selected_map", selected_map)
 	cfg.save(SAVE_PATH)
 
 func load_game() -> void:
@@ -81,6 +87,9 @@ func load_game() -> void:
 	manual_gear = bool(cfg.get_value("settings", "manual_gear", false))
 	touch_sensitivity = float(cfg.get_value("settings", "touch_sensitivity", 1.0))
 	audio_muted = bool(cfg.get_value("settings", "audio_muted", false))
+	quality_level = int(cfg.get_value("settings", "quality_level", 2))
+	steer_on_right = bool(cfg.get_value("settings", "steer_on_right", false))
+	selected_map = str(cfg.get_value("settings", "selected_map", "desert"))
 
 func buy_or_select_vehicle(vehicle_id: String, price: int) -> bool:
 	if unlocked_vehicles.has(vehicle_id):

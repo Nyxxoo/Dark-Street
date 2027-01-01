@@ -15,11 +15,65 @@ extends Node
 @export var quality_preset: int = 1
 
 func _ready() -> void:
+	var coastal: bool = false
 	if typeof(GameState) != TYPE_NIL:
 		wet_road = GameState.wet_road
 		night_mode = GameState.night_mode
 		quality_preset = GameState.quality_preset
+		coastal = GameState.selected_map == "coast"
+	if coastal:
+		night_mode = true
+		apply_coast()
+		return
 	apply_environment()
+
+func apply_coast() -> void:
+	var env_node: WorldEnvironment = get_node_or_null(world_environment_path) as WorldEnvironment
+	var sun: DirectionalLight3D = get_node_or_null(sun_light_path) as DirectionalLight3D
+	if env_node == null:
+		return
+	var env: Environment = env_node.environment
+	if env == null:
+		env = Environment.new()
+	var sky_mat: ProceduralSkyMaterial = ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.02, 0.04, 0.10)
+	sky_mat.sky_horizon_color = Color(0.06, 0.22, 0.30)
+	sky_mat.sky_curve = 0.16
+	sky_mat.ground_bottom_color = Color(0.02, 0.05, 0.08)
+	sky_mat.ground_horizon_color = Color(0.06, 0.16, 0.20)
+	sky_mat.sun_angle_max = 10.0
+	sky_mat.sun_curve = 0.06
+	var sky: Sky = Sky.new()
+	sky.sky_material = sky_mat
+	sky.radiance_size = Sky.RADIANCE_SIZE_128
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 1.0
+	env.ambient_light_energy = 0.85
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.1
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	env.fog_light_color = Color(0.07, 0.16, 0.22)
+	env.fog_density = 0.0030
+	env.fog_sky_affect = 0.30
+	env.fog_aerial_perspective = 0.0
+	env.ssao_enabled = false
+	env.glow_enabled = false
+	env_node.environment = env
+	if sun != null:
+		sun.rotation_degrees = Vector3(-34.0, 28.0, 0.0)
+		sun.light_color = Color(0.55, 0.70, 1.0)
+		sun.light_energy = 0.85
+		sun.shadow_enabled = false
+		sun.directional_shadow_max_distance = 120.0
+
+func apply_quality(shadows: bool) -> void:
+	var sun: DirectionalLight3D = get_node_or_null(sun_light_path) as DirectionalLight3D
+	if sun != null:
+		sun.shadow_enabled = shadows
 
 func apply_environment() -> void:
 	var env_node: WorldEnvironment = get_node_or_null(world_environment_path) as WorldEnvironment
